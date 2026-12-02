@@ -37,7 +37,7 @@ procedure ResolveTrainer(ACfg: TMemConfig);
 implementation
 
 uses
-  Mem.Https, Mem.Retrieval, Mem.Engine.Llama, Mem.Llama;
+  Mem.Https, Mem.Retrieval, Mem.Engine.Llama, Mem.Llama, Mem.Compat;
 
 function EnsureGguf(ACfg: TMemConfig; AVerbose: Boolean): Boolean;
 begin

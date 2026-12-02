@@ -10,5 +10,8 @@
   {$IFNDEF UNICODE}
     {$MODE DELPHI}
   {$ENDIF}
+{$ELSE}
+  { typed pointers index like arrays (the logits a PSingle points at), as in FPC }
+  {$POINTERMATH ON}
 {$ENDIF}
 {$H+}

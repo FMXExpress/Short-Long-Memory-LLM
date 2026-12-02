@@ -113,7 +113,7 @@ begin
   LSpace := False;
   for I := 1 to Length(S) do
   begin
-    C := LowerCase(S[I]);
+    C := LowerCase(string(S[I]))[1];
     if CharIn(C, ['a'..'z', '0'..'9']) then
     begin
       if LSpace and (Result <> '') then

@@ -30,7 +30,7 @@ var
   K, V: string;
   LFmt: TFormatSettings;
 begin
-  LFmt := DefaultFormatSettings;
+  LFmt := FormatSettings;
   LFmt.DecimalSeparator := '.';
   K := Copy(AKeyValue, 1, Pos('=', AKeyValue) - 1);
   V := Copy(AKeyValue, Pos('=', AKeyValue) + 1, MaxInt);
