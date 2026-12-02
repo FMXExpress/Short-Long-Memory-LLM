@@ -14,7 +14,7 @@ unit Mem.Extract;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, RegExpr, fpjson, jsonparser;
+  SysUtils, Classes, StrUtils, RegExpr, Mem.Json;
 
 const
   LLM_EXTRACT_PROMPT =

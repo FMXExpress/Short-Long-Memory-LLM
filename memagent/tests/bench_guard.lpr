@@ -13,7 +13,7 @@ program bench_guard;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, fpjson, jsonparser, Mem.Store, Mem.Retrieval, Mem.Guard;
+  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard;
 
 function LoadJson(const APath: string): TJSONObject;
 var

@@ -10,7 +10,7 @@ unit Mem.Engine;
 interface
 
 uses
-  SysUtils, Classes, Process, fpjson, jsonparser, Mem.Config;
+  SysUtils, Classes, Process, Mem.Json, Mem.Config;
 
 type
   EEngine = class(Exception);

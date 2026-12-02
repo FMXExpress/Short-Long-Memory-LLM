@@ -48,7 +48,8 @@ jobs:
           LLAMA_PORTABLE=1 LLAMA_LIBS_ONLY=1 scripts/llama_setup.sh
       - name: Build and unit-test
         run: |
-          make all build/extract_test build/import_test
+          make all build/extract_test build/import_test build/json_test
+          ./build/json_test
           ./build/extract_test memagent/tests/extract_cases.json
           ./build/import_test
       - name: Package
@@ -128,7 +129,8 @@ jobs:
           ls -la cache/llama
       - name: Build and unit-test
         run: |
-          make all build/extract_test build/import_test
+          make all build/extract_test build/import_test build/json_test
+          ./build/json_test
           ./build/extract_test memagent/tests/extract_cases.json
           ./build/import_test
       - name: Package
@@ -182,6 +184,8 @@ jobs:
           ./build/extract_test.exe memagent/tests/extract_cases.json
           "$FPC" -O2 -Sh -vewn -Fumemagent -FUbuild/units -obuild/import_test.exe memagent/tests/import_test.lpr
           ./build/import_test.exe
+          "$FPC" -O2 -Sh -vewn -Fumemagent -FUbuild/units -obuild/json_test.exe memagent/tests/json_test.lpr
+          ./build/json_test.exe
       - name: llama.cpp (portable CPU build)
         run: |
           git clone --depth 1 --branch "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp cache/llama.cpp

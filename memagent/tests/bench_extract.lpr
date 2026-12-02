@@ -14,7 +14,7 @@ program bench_extract;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, StrUtils, fpjson, jsonparser, Mem.Extract;
+  SysUtils, Classes, StrUtils, Mem.Json, Mem.Extract;
 
 function LoadJson(const APath: string): TJSONObject;
 var

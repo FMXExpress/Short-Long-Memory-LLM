@@ -17,7 +17,7 @@ unit Mem.Store;
 interface
 
 uses
-  SysUtils, Classes, DateUtils, Math, StrUtils, fpjson, Mem.Db, Mem.Retrieval;
+  SysUtils, Classes, DateUtils, Math, StrUtils, Mem.Json, Mem.Db, Mem.Retrieval;
 
 type
   TFactRec = record

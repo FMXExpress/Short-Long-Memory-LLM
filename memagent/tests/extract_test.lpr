@@ -6,7 +6,7 @@ program extract_test;
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
-  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, fpjson, jsonparser, Mem.Utf8, Mem.Extract;
+  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, Mem.Json, Mem.Utf8, Mem.Extract;
 
 var
   GFail, GCount: Integer;

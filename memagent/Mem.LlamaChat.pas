@@ -14,7 +14,7 @@ unit Mem.LlamaChat;
 interface
 
 uses
-  SysUtils, Classes, Math, fpjson, Mem.Config, Mem.Llama;
+  SysUtils, Classes, Math, Mem.Json, Mem.Config, Mem.Llama;
 
 type
   ELlama = class(Exception);

@@ -42,7 +42,7 @@ unit Mem.Body;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, Process, fpjson, jsonparser, Mem.Config;
+  SysUtils, Classes, StrUtils, Process, Mem.Json, Mem.Config;
 
 type
   EBody = class(Exception);

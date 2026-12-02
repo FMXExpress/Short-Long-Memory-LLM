@@ -17,7 +17,7 @@ program bench_llama;
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, fpjson, jsonparser, Mem.Config, Mem.Consolidate, Mem.Train,
+  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Config, Mem.Consolidate, Mem.Train,
   Mem.Engine, Mem.Engine.Llama, Mem.LlamaChat, Mem.Layout;
 
 var

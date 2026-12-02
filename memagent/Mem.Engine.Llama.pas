@@ -13,7 +13,7 @@ unit Mem.Engine.Llama;
 interface
 
 uses
-  SysUtils, Classes, Process, fpjson, Mem.Config, Mem.Engine, Mem.Llama, Mem.LlamaChat, Mem.Extract,
+  SysUtils, Classes, Process, Mem.Json, Mem.Config, Mem.Engine, Mem.Llama, Mem.LlamaChat, Mem.Extract,
   Mem.Consolidate;
 
 type

@@ -29,7 +29,7 @@ unit Mem.Agent;
 interface
 
 uses
-  SysUtils, Classes, DateUtils, StrUtils, Math, fpjson, jsonparser,
+  SysUtils, Classes, DateUtils, StrUtils, Math, Mem.Json,
   Mem.Config, Mem.Store, Mem.Engine, Mem.Consolidate, Mem.Retrieval, Mem.Recall, Mem.Guard, Mem.Priors, Mem.Decide,
   Mem.Body, Mem.Extract, Mem.Dates, Mem.Import;
 

@@ -22,7 +22,7 @@ program jev_guard;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, Math, DateUtils, fpjson, jsonparser, Mem.Store, Mem.Retrieval, Mem.Guard,
+  Mem.Utf8, SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard,
   Mem.Llama;
 
 const

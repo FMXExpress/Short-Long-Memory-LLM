@@ -12,7 +12,7 @@ program grade;
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
-  SysUtils, Classes, fpjson, jsonparser, Mem.Config, Mem.Decide;
+  SysUtils, Classes, Mem.Json, Mem.Config, Mem.Decide;
 
 var
   Cfg: TMemConfig;

@@ -19,7 +19,7 @@ program bench_retrieval;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, DateUtils, Math, fpjson, jsonparser,
+  Mem.Utf8, SysUtils, Classes, DateUtils, Math, Mem.Json,
   Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
 
 type

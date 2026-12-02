@@ -22,7 +22,7 @@ program merge_judge;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, DateUtils, fpjson, jsonparser, Mem.Config, Mem.Retrieval, Mem.Guard, Mem.Decide;
+  Mem.Utf8, SysUtils, Classes, DateUtils, Mem.Json, Mem.Config, Mem.Retrieval, Mem.Guard, Mem.Decide;
 
 function LoadJson(const APath: string): TJSONData;
 var

@@ -28,14 +28,14 @@ unit Mem.Import;
    passwords, and memory would otherwise learn them (Redact).
 
    The ChatGPT, Claude Code, Pi and OpenCode readers follow PasClaw's
-   PasClaw.Session.Port (MIT, the same author), rewritten on fpjson. *)
+   PasClaw.Session.Port (MIT, the same author), rewritten on Mem.Json. *)
 
 {$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
 uses
-  SysUtils, Classes, DateUtils, StrUtils, fpjson, jsonparser, RegExpr;
+  SysUtils, Classes, DateUtils, StrUtils, Mem.Json, RegExpr;
 
 type
   TImportMsg = record

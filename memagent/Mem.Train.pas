@@ -37,7 +37,7 @@ unit Mem.Train;
 interface
 
 uses
-  SysUtils, Classes, Math, DateUtils, fpjson, jsonparser, Mem.Config, Mem.Consolidate;
+  SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Config, Mem.Consolidate;
 
 type
   TLlamaTrainThread = class(TTrainJob)

@@ -9,7 +9,7 @@ unit Mem.Config;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, IniFiles, fpjson, jsonparser;
+  SysUtils, Classes, StrUtils, IniFiles, Mem.Json;
 
 type
   TMemConfig = class

@@ -13,7 +13,7 @@ program msg_probe;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, fpjson, Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
+  Mem.Utf8, SysUtils, Mem.Json, Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
 
 var
   Cfg: TMemConfig;

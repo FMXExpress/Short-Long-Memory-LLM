@@ -36,7 +36,7 @@ unit Mem.Decide;
 interface
 
 uses
-  SysUtils, Classes, Math, DateUtils, fpjson, Mem.Config, Mem.Llama, Mem.LlamaChat;
+  SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Config, Mem.Llama, Mem.LlamaChat;
 
 type
   TDoubleArray = array of Double;
