@@ -55,7 +55,7 @@ function BreaksPrior(const AStep, APriorKey: string; APriorPolarity: Integer): B
 implementation
 
 uses
-  Mem.Extract;
+  Mem.Extract, Mem.Text;
 
 const
   NEGATORS: array[0..7] of string = ('never', 'dont', 'not', 'no', 'stop', 'avoid', 'without', 'nt');
@@ -101,7 +101,7 @@ begin
       C := LowerCase(S[I])
     else
       C := ' ';
-    if C in ['a'..'z', '0'..'9', #128..#255] then
+    if CharIn(C, ['a'..'z', '0'..'9', #128..#255]) then
       W := W + C
     else if C = '''' then
       Continue
@@ -245,7 +245,7 @@ begin
   Result := Trim(S);
   if Result <> '' then
     Result[1] := UpCase(Result[1]);
-  if (Result <> '') and not (Result[Length(Result)] in ['.', '!']) then
+  if (Result <> '') and not (CharIn(Result[Length(Result)], ['.', '!'])) then
     Result := Result + '.';
 end;
 
@@ -323,7 +323,7 @@ begin
       S := Trim(LPiece);
       if (S = '') or (S[Length(S)] = '?') then
         Continue;
-      while (S <> '') and (S[Length(S)] in ['.', '!', ' ']) do
+      while (S <> '') and (CharIn(S[Length(S)], ['.', '!', ' '])) do
         SetLength(S, Length(S) - 1);
       while RPlease.Exec(S) do
         S := Copy(S, RPlease.MatchLen[0] + 1, MaxInt);

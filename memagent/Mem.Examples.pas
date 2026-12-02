@@ -59,6 +59,10 @@ function VariedExamples(const AFacts: TFacts; AIndex, AN: Integer; ARand: TRandF
 
 implementation
 
+
+uses
+  Mem.Text;
+
 function QA(const AQ, AA: string): TQA;
 begin
   Result.Q := AQ;
@@ -81,7 +85,7 @@ end;
 function Sentence(const S: string): string;
 begin
   Result := Trim(S);
-  if (Result <> '') and not (Result[Length(Result)] in ['.', '!', '?']) then
+  if (Result <> '') and not (CharIn(Result[Length(Result)], ['.', '!', '?'])) then
     Result := Result + '.';
 end;
 

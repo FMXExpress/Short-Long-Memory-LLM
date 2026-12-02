@@ -55,6 +55,10 @@ function Licensed(ARet: TRetrieval; const AQuestion, AAnswer: string; const AFac
 
 implementation
 
+
+uses
+  Mem.Text;
+
 const
   { words that end the noun phrase after "my": verbs and fillers }
   StopAfter: array[0..33] of string = ('called', 'named', 'live', 'lives', 'work', 'works', 'do', 'does',
@@ -91,7 +95,7 @@ var
 begin
   T := LowerCase(S);
   for I := 1 to Length(T) do
-    if not (T[I] in ['a'..'z', '0'..'9', '''', #128..#255]) then
+    if not (CharIn(T[I], ['a'..'z', '0'..'9', '''', #128..#255])) then
       T[I] := ' ';
   Result := TStringList.Create;
   Result.Delimiter := ' ';

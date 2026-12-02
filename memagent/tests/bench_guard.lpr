@@ -34,7 +34,7 @@ var
 begin
   Result := ' ' + LowerCase(S) + ' ';
   for I := 1 to Length(Result) do
-    if not (Result[I] in ['a'..'z', '0'..'9', #128..#255]) then
+    if not (CharIn(Result[I], ['a'..'z', '0'..'9', #128..#255])) then
       Result[I] := ' ';
   while Pos('  ', Result) > 0 do
     Result := StringReplace(Result, '  ', ' ', [rfReplaceAll]);

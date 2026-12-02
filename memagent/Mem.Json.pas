@@ -24,7 +24,7 @@ unit Mem.Json;
 interface
 
 uses
-  SysUtils, Classes, Generics.Collections;
+  SysUtils, Classes, Generics.Collections, Mem.Text;
 
 type
   TJSONtype = (jtUnknown, jtNumber, jtString, jtBoolean, jtNull, jtArray, jtObject);
@@ -1414,19 +1414,11 @@ end;
 function GetJSON(AStream: TStream): TJSONData;
 var
   LBytes: TBytes;
-  LText: string;
 begin
   SetLength(LBytes, AStream.Size - AStream.Position);
   if Length(LBytes) > 0 then
     AStream.ReadBuffer(LBytes[0], Length(LBytes));
-  {$IFDEF UNICODE}
-  LText := TEncoding.UTF8.GetString(LBytes);
-  {$ELSE}
-  SetLength(LText, Length(LBytes));
-  if Length(LBytes) > 0 then
-    Move(LBytes[0], LText[1], Length(LBytes));
-  {$ENDIF}
-  Result := GetJSON(LText);
+  Result := GetJSON(FromUtf8Bytes(LBytes));
 end;
 
 initialization

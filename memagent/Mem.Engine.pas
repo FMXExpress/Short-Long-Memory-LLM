@@ -10,7 +10,7 @@ unit Mem.Engine;
 interface
 
 uses
-  SysUtils, Classes, Process, Mem.Json, Mem.Config;
+  SysUtils, Classes, Mem.Process, Mem.Json, Mem.Config, Mem.Text;
 
 type
   EEngine = class(Exception);
@@ -43,7 +43,7 @@ type
   private
     FCfg: TMemConfig;
     FProc: TProcess;
-    FBuf: string;
+    FLines: TUtf8LineBuffer;
     FNextId: Integer;
     FActive, FActivePath: string;
     FDevice: string;
@@ -69,6 +69,9 @@ type
 procedure InheritEnvironment(AProc: TProcess);
 
 implementation
+
+uses
+  Mem.Compat;
 
 procedure InheritEnvironment(AProc: TProcess);
 var
@@ -107,6 +110,7 @@ end;
 destructor TPyWorkerEngine.Destroy;
 begin
   Stop;
+  FLines.Free;
   inherited Destroy;
 end;
 
@@ -115,7 +119,8 @@ var
   LReady: TJSONData;
   LLine: string;
 begin
-  FBuf := '';
+  FreeAndNil(FLines);
+  FLines := TUtf8LineBuffer.Create;
   FProc := TProcess.Create(nil);
   FProc.Executable := FCfg.PythonExe;
   FProc.Parameters.Add('-u');
@@ -182,33 +187,23 @@ begin
 end;
 
 procedure TPyWorkerEngine.SendLine(const S: string);
-var
-  L: string;
 begin
-  L := S + #10;
-  FProc.Input.WriteBuffer(L[1], Length(L));
+  WriteUtf8(FProc.Input, S + #10);
 end;
 
 function TPyWorkerEngine.ReadLine: string;
 var
-  P, N: Integer;
-  LChunk: array[0..4095] of Char;
+  N: Integer;
+  LChunk: array[0..4095] of Byte;
 begin
   repeat
-    P := Pos(#10, FBuf);
-    if P > 0 then
-    begin
-      Result := Copy(FBuf, 1, P - 1);
-      Delete(FBuf, 1, P);
+    if FLines.NextLine(Result) then
       Exit;
-    end;
     N := FProc.Output.Read(LChunk, SizeOf(LChunk));
     if N <= 0 then
       raise EEngine.CreateFmt('worker exited (see %s)',
         [IncludeTrailingPathDelimiter(FCfg.LogDir) + 'worker.log']);
-    SetLength(Result, N);
-    Move(LChunk[0], Result[1], N);
-    FBuf := FBuf + Result;
+    FLines.Append(LChunk, N);
   until False;
 end;
 

@@ -309,7 +309,7 @@ var
 begin
   Result := Default(TLayoutPlan);
   L := ACfg.Layout;
-  if AnsiIndexText(L, LAYOUTS) < 0 then
+  if StrIndex(L, LAYOUTS, True) < 0 then
     raise ELayout.CreateFmt('[gpu] layout = %s: use one of auto, cpu, chat-gpu-train-cpu, chat-cpu-train-gpu, ' +
       'two-gpus, one-gpu, one-gpu-idle, custom', [L]);
   N := Length(AGpus);

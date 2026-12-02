@@ -156,6 +156,10 @@ function NowUnix: Int64;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 const
   StopWords: array[0..47] of string = (
     'the', 'and', 'you', 'your', 'what', 'whats', 'what''s', 'who', 'how', 'why', 'when', 'where',
@@ -243,7 +247,7 @@ begin
   try
     S := LowerCase(AText);
     for I := 1 to Length(S) do
-      if not (S[I] in ['a'..'z', '0'..'9', '''', #128..#255]) then
+      if not (CharIn(S[I], ['a'..'z', '0'..'9', '''', #128..#255])) then
         S[I] := ' ';
     LWords.Delimiter := ' ';
     LWords.StrictDelimiter := True;
@@ -782,7 +786,7 @@ begin
         { "my sister's name" -> sister; the value must look like a name }
         if not SameText(Copy(LSubj, 1, 3), 'my ') or not SameText(Copy(LSubj, Length(LSubj) - 6, 7), '''s name') then
           Continue;
-        if (LVal = '') or not (LVal[1] in ['A'..'Z']) or (WordCount(LVal, [' ']) > 3) then
+        if (LVal = '') or not (CharIn(LVal[1], ['A'..'Z'])) or (WordCount(LVal, [' ']) > 3) then
           Continue;
         SetLength(LRels, Length(LRels) + 1);
         LRels[High(LRels)].Rel := Copy(LSubj, 4, Length(LSubj) - 3 - 7);
@@ -799,7 +803,7 @@ begin
         LText := Q.Str(0);
         LSubj := Q.Str(1);
         P := Pos('''s ', LSubj);
-        if (P < 2) or not (LSubj[1] in ['A'..'Z']) then
+        if (P < 2) or not (CharIn(LSubj[1], ['A'..'Z'])) then
           Continue;
         LOwner := Copy(LSubj, 1, P - 1);
         LAttr := Copy(LSubj, P + 3, MaxInt);

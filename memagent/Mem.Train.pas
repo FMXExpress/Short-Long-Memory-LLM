@@ -114,7 +114,7 @@ begin
   for I := 1 to Length(S) do
   begin
     C := LowerCase(S[I]);
-    if C in ['a'..'z', '0'..'9'] then
+    if CharIn(C, ['a'..'z', '0'..'9']) then
     begin
       if LSpace and (Result <> '') then
         Result := Result + ' ';
@@ -150,12 +150,9 @@ end;
 { TLlamaTrainThread }
 
 procedure TLlamaTrainThread.Log(const AMsg: string);
-var
-  L: string;
 begin
-  L := AMsg + sLineBreak;
   if FLog <> nil then
-    FLog.WriteBuffer(L[1], Length(L));
+    WriteUtf8(FLog, AMsg + sLineBreak);
 end;
 
 function TLlamaTrainThread.Rand(AN: Integer): Integer;
@@ -503,7 +500,7 @@ begin
   begin
     Log('[consolidate] making the f32 training copy ' + F32);
     LTmp := F32 + '.tmp';
-    if llama_model_convert_f32(PAnsiChar(FCfg.GgufModel), PAnsiChar(LTmp), LThreads) <> 0 then
+    if llama_model_convert_f32(PAnsiChar(ToUtf8(FCfg.GgufModel)), PAnsiChar(ToUtf8(LTmp)), LThreads) <> 0 then
       raise ELlama.Create('could not convert ' + FCfg.GgufModel + ' to f32');
     if FileExists(F32) then
       DeleteFile(F32);
@@ -532,7 +529,7 @@ begin
     if LFast then
     begin
       LTmp := IncludeTrailingPathDelimiter(FDeepPath) + 'adapter.gguf';
-      LDeep := llama_adapter_lora_init(LModel, PAnsiChar(LTmp));
+      LDeep := llama_adapter_lora_init(LModel, PAnsiChar(ToUtf8(LTmp)));
       if LDeep = nil then
         raise ELlama.Create('could not load the deep adapter ' + LTmp);
       SetLength(LBase, 1);
@@ -637,7 +634,7 @@ begin
     Phase('examples');
     { 3. a fresh LoRA, trained }
     LAdapter := llama_adapter_lora_init_new(LModel, FCfg.LoraRank, FCfg.LoraAlpha,
-      PAnsiChar(FCfg.LoraTargets), 1234);
+      PAnsiChar(ToUtf8(FCfg.LoraTargets)), 1234);
     if LAdapter = nil then
       raise ELlama.Create('could not create the LoRA (targets ' + FCfg.LoraTargets + ')');
     CP := llama_context_default_params();
@@ -763,7 +760,7 @@ begin
     LId := StrUtils.IfThen(LFast, 'fast-', 'mem-') + FormatDateTime('yyyymmdd"T"hhnnss', Now);
     LDir := IncludeTrailingPathDelimiter(FCfg.AdapterDir) + LId;
     ForceDirectories(LDir);
-    if llama_adapter_lora_save(LAdapter, PAnsiChar(IncludeTrailingPathDelimiter(LDir) + 'adapter.gguf')) <> 0 then
+    if llama_adapter_lora_save(LAdapter, PAnsiChar(ToUtf8(IncludeTrailingPathDelimiter(LDir) + 'adapter.gguf'))) <> 0 then
       raise ELlama.Create('could not write the adapter to ' + LDir);
     LManifest := TJSONObject(LMetrics.Clone);
     LManifest.Add('id', LId);

@@ -39,6 +39,10 @@ function ContextFacts(ACfg: TMemConfig): Integer;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 function FactDoc(const ASubject, AText: string): string;
 begin
   (* What retrieval sees for a fact. The subject carries the relation from the
@@ -191,13 +195,13 @@ begin
   if SameText(Copy(S, 1, 3), 'my ') then
   begin
     V := Trim(AFact.Value);
-    if (V <> '') and (V[1] in ['A'..'Z']) and (WordCount(V, [' ']) <= 3) then
+    if (V <> '') and (CharIn(V[1], ['A'..'Z'])) and (WordCount(V, [' ']) <= 3) then
       Result := V;
   end
   else
   begin
     P := Pos('''s ', S);
-    if (P > 1) and (S[1] in ['A'..'Z']) then
+    if (P > 1) and (CharIn(S[1], ['A'..'Z'])) then
       Result := Copy(S, 1, P - 1);
   end;
 end;
@@ -212,8 +216,8 @@ begin
   while P > 0 do
   begin
     E := P + Length(AWord);
-    if ((P = 1) or not (AText[P - 1] in ['A'..'Z', 'a'..'z', '0'..'9'])) and
-      ((E > Length(AText)) or not (AText[E] in ['A'..'Z', 'a'..'z', '0'..'9'])) then
+    if ((P = 1) or not (CharIn(AText[P - 1], ['A'..'Z', 'a'..'z', '0'..'9']))) and
+      ((E > Length(AText)) or not (CharIn(AText[E], ['A'..'Z', 'a'..'z', '0'..'9']))) then
       Exit(True);
     P := PosEx(AWord, AText, P + 1);
   end;

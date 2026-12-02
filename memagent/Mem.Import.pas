@@ -81,6 +81,10 @@ function IsoToUnix(const AStamp: string): Int64;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 { ---------------------------------------------------------------- helpers }
 
 function ParseJson(const AText: string): TJSONData;
@@ -166,7 +170,7 @@ begin
   H := 0;
   Mi := 0;
   Se := 0;
-  if (Length(S) >= 19) and (S[11] in ['T', ' ']) then
+  if (Length(S) >= 19) and (CharIn(S[11], ['T', ' '])) then
   begin
     TryStrToInt(Copy(S, 12, 2), H);
     TryStrToInt(Copy(S, 15, 2), Mi);
@@ -179,7 +183,7 @@ begin
   if Length(S) > 19 then
   begin
     P := Length(S) - 5;
-    if (P > 19) and (S[P] in ['+', '-']) and (S[P + 3] = ':') and TryStrToInt(Copy(S, P + 1, 2), OffH) and
+    if (P > 19) and (CharIn(S[P], ['+', '-'])) and (S[P + 3] = ':') and TryStrToInt(Copy(S, P + 1, 2), OffH) and
       TryStrToInt(Copy(S, P + 4, 2), OffM) then
       if S[P] = '+' then
         Dec(Result, OffH * 3600 + OffM * 60)
@@ -327,7 +331,7 @@ begin
     if B.JSONType = jtString then
       T := B.AsString
     else if B.JSONType = jtObject then
-      if AnsiMatchStr(Str(TJSONObject(B), 'type'), ['text', 'input_text', 'output_text']) then
+      if StrIndex(Str(TJSONObject(B), 'type'), ['text', 'input_text', 'output_text']) >= 0 then
         T := Str(TJSONObject(B), 'text');
     if T = '' then
       Continue;
@@ -343,18 +347,8 @@ begin
 end;
 
 function FileText(const APath: string): string;
-var
-  F: TFileStream;
 begin
-  Result := '';
-  F := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  Result := ReadFileText(APath);
 end;
 
 function FirstLine(const AText: string): string;

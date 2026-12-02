@@ -29,7 +29,7 @@ unit Mem.Consolidate;
 interface
 
 uses
-  Classes, SysUtils, Process, Mem.Config;
+  Classes, SysUtils, Mem.Process, Mem.Config;
 
 type
   { a consolidation run: ExitCode and Summary (JSON) are set when it finishes }
@@ -105,7 +105,7 @@ function WaitingForIdle: Boolean;
 implementation
 
 uses
-  DateUtils, Mem.Engine, Mem.Train, Mem.Layout;
+  DateUtils, Mem.Engine, Mem.Train, Mem.Layout, Mem.Compat, Mem.Text;
 
 var
   GHold: Integer = 0;
@@ -244,7 +244,9 @@ var
   LProc: TProcess;
   LLog: TFileStream;
   LBuf: array[0..4095] of Byte;
-  LTail, LLine: string;
+  LTailBytes: TBytes;
+  LKeep: Integer;
+  LTail: string;
   N, P: Integer;
   LLogName: string;
 begin
@@ -296,22 +298,24 @@ begin
         Exit;
       end;
     end;
-    LTail := '';
+    { the last 64 KB of output, as bytes until the end (a read can stop inside a character) }
+    LTailBytes := nil;
     repeat
       N := LProc.Output.Read(LBuf, SizeOf(LBuf));
       if N > 0 then
       begin
         LLog.WriteBuffer(LBuf, N);
-        SetString(LLine, PChar(@LBuf[0]), N);
-        LTail := LTail + LLine;
-        if Length(LTail) > 65536 then
-          Delete(LTail, 1, Length(LTail) - 65536);
+        LKeep := Length(LTailBytes);
+        SetLength(LTailBytes, LKeep + N);
+        Move(LBuf[0], LTailBytes[LKeep], N);
+        if Length(LTailBytes) > 65536 then
+          LTailBytes := Copy(LTailBytes, Length(LTailBytes) - 65536, 65536);
       end;
     until N <= 0;
     LProc.WaitOnExit;
     FExitCode := LProc.ExitStatus;
     { last line that looks like JSON }
-    LTail := TrimRight(LTail);
+    LTail := TrimRight(FromUtf8Bytes(LTailBytes));
     P := Length(LTail);
     while (P > 0) and (LTail[P] <> #10) do
       Dec(P);

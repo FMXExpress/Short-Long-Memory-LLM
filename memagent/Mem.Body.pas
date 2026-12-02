@@ -42,7 +42,7 @@ unit Mem.Body;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, Process, Mem.Json, Mem.Config;
+  SysUtils, Classes, StrUtils, Mem.Process, Mem.Json, Mem.Config, Mem.Text;
 
 type
   EBody = class(Exception);
@@ -91,7 +91,8 @@ type
   TProcessBody = class(TBody)
   private
     FProc: TProcess;
-    FBuf, FName, FLog: string;
+    FLines: TUtf8LineBuffer;
+    FName, FLog: string;
     FPlans, FChecks: Boolean;
     procedure Send(AObj: TJSONObject);
     { the next line, or '' after ATimeoutMs (-1: wait for ever) }
@@ -140,7 +141,7 @@ begin
   R.ModifierI := True;
   try
     S := Trim(ATask);
-    while (S <> '') and (S[Length(S)] in ['.', '!']) do
+    while (S <> '') and (CharIn(S[Length(S)], ['.', '!'])) do
       SetLength(S, Length(S) - 1);
     while R.Exec(S) do
     begin
@@ -175,7 +176,7 @@ begin
     if LPrep = 'onto' then
       LPrep := 'on';
     LPlace := Trim(R.Match[3]);
-    while (LPlace <> '') and (LPlace[Length(LPlace)] in ['.', '!']) do
+    while (LPlace <> '') and (CharIn(LPlace[Length(LPlace)], ['.', '!'])) do
       SetLength(LPlace, Length(LPlace) - 1);
     if (LThing = '') or (LPlace = '') then
       Exit;
@@ -229,7 +230,7 @@ begin
   FPlans := TStringList.Create;
   FWorld := TStringList.Create;
   FTried := TStringList.Create;
-  for LPlan in SplitString(APlans, '|') do
+  for LPlan in SplitText(APlans, '|') do
   begin
     P := Pos('=>', LPlan);
     if P > 0 then
@@ -279,7 +280,7 @@ begin
     begin
       LStep := LSteps[I];
       LMark := #0;
-      if (LStep <> '') and (LStep[1] in ['!', '~']) then
+      if (LStep <> '') and (CharIn(LStep[1], ['!', '~'])) then
       begin
         LMark := LStep[1];
         LStep := Trim(Copy(LStep, 2, MaxInt));
@@ -318,6 +319,7 @@ begin
   if AArgs.Count = 0 then
     raise EBody.Create('no body program ([body] command)');
   FLog := ALogFile;
+  FLines := TUtf8LineBuffer.Create;
   FProc := TProcess.Create(nil);
   FProc.Executable := AArgs[0];
   for I := 1 to AArgs.Count - 1 do
@@ -353,6 +355,7 @@ begin
       FProc.Terminate(1);
   end;
   FProc.Free;
+  FLines.Free;
   inherited Destroy;
 end;
 
@@ -365,13 +368,13 @@ begin
   finally
     AObj.Free;
   end;
-  FProc.Input.WriteBuffer(L[1], Length(L));
+  WriteUtf8(FProc.Input, L);
 end;
 
 function TProcessBody.ReadLine(ATimeoutMs: Integer): string;
 var
-  P, N: Integer;
-  LChunk: array[0..4095] of Char;
+  N: Integer;
+  LChunk: array[0..4095] of Byte;
   LUntil: TDateTime;
 begin
   if ATimeoutMs >= 0 then
@@ -379,11 +382,9 @@ begin
   else
     LUntil := 0;
   repeat
-    P := Pos(#10, FBuf);
-    if P > 0 then
+    if FLines.NextLine(Result) then
     begin
-      Result := TrimRight(Copy(FBuf, 1, P - 1));
-      Delete(FBuf, 1, P);
+      Result := TrimRight(Result);
       Exit;
     end;
     if (ATimeoutMs >= 0) and (FProc.Output.NumBytesAvailable = 0) then
@@ -398,9 +399,7 @@ begin
     N := FProc.Output.Read(LChunk, SizeOf(LChunk));
     if N <= 0 then
       raise EBody.CreateFmt('body program exited (see %s)', [FLog]);
-    SetLength(Result, N);
-    Move(LChunk[0], Result[1], N);
-    FBuf := FBuf + Result;
+    FLines.Append(LChunk, N);
   until False;
 end;
 
@@ -425,7 +424,7 @@ begin
       raise EBody.Create('body program sent a JSON value that is not an object');
     LKind := TJSONObject(LJson).Get('event', '');
     AEvent.Text := TJSONObject(LJson).Get('text', '');
-    case IndexStr(LKind, ['ready', 'subtask', 'observation', 'done', 'failed', 'checked']) of
+    case StrIndex(LKind, ['ready', 'subtask', 'observation', 'done', 'failed', 'checked']) of
       0:
         begin
           FName := TJSONObject(LJson).Get('name', 'body');
@@ -549,9 +548,9 @@ begin
       else
         W := W + S[I];
     end
-    else if S[I] in ['"', ''''] then
+    else if CharIn(S[I], ['"', '''']) then
       LQuote := S[I]
-    else if S[I] in [' ', #9] then
+    else if CharIn(S[I], [' ', #9]) then
     begin
       if W <> '' then
         Result.Add(W);
@@ -571,7 +570,7 @@ var
 begin
   Result := nil;
   LLog := IncludeTrailingPathDelimiter(ACfg.LogDir) + 'body.log';
-  case IndexStr(ACfg.BodyDriver, ['none', '', 'mock', 'lerobot', 'process']) of
+  case StrIndex(ACfg.BodyDriver, ['none', '', 'mock', 'lerobot', 'process']) of
     0, 1: ;
     2: Result := TMockBody.Create(ACfg.BodyArgs);
     3, 4:

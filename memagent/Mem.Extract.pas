@@ -14,7 +14,7 @@ unit Mem.Extract;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, Mem.Regex, Mem.Json;
+  SysUtils, Classes, StrUtils, Mem.Compat, Mem.Regex, Mem.Json, Mem.Text;
 
 const
   LLM_EXTRACT_PROMPT =
@@ -58,7 +58,7 @@ const
 
 function IsWordChar(C: Char): Boolean; inline;
 begin
-  Result := C in ['a'..'z', 'A'..'Z', '0'..'9', '_', #128..#255];
+  Result := CharIn(C, ['a'..'z', 'A'..'Z', '0'..'9', '_', #128..#255]);
 end;
 
 function Min(A, B: Double): Double; inline;
@@ -97,14 +97,14 @@ var
 begin
   A := 1;
   B := Length(S);
-  while (A <= B) and (S[A] in AChars) do
+  while (A <= B) and (CharIn(S[A], AChars)) do
     Inc(A);
-  while (B >= A) and (S[B] in AChars) do
+  while (B >= A) and (CharIn(S[B], AChars)) do
     Dec(B);
   Result := Copy(S, A, B - A + 1);
 end;
 
-{ the first N code points of a UTF-8 string (Python's s[:n]) }
+{ the first N code points of S (Python's s[:n]) }
 function Utf8Head(const S: string; N: Integer): string;
 var
   I, LCount: Integer;
@@ -113,7 +113,13 @@ begin
   I := 1;
   while I <= Length(S) do
   begin
+    { a character starts at any byte but a UTF-8 continuation byte, or any
+      UTF-16 unit but a low surrogate }
+    {$IFDEF UNICODE}
+    if (Ord(S[I]) < $DC00) or (Ord(S[I]) > $DFFF) then
+    {$ELSE}
     if (Byte(S[I]) and $C0) <> $80 then
+    {$ENDIF}
     begin
       if LCount = N then
         Exit(Copy(S, 1, I - 1));
@@ -157,11 +163,11 @@ begin
   I := 2;
   while I <= Length(AText) do
   begin
-    if (AText[I] in WS) and (AText[I - 1] in ['.', '!', '?', #10]) and
+    if (CharIn(AText[I], WS)) and (CharIn(AText[I - 1], ['.', '!', '?', #10])) and
        not ((AText[I - 1] = '.') and Protected(I - 1)) then
     begin
       J := I;
-      while (J <= Length(AText)) and (AText[J] in WS) do
+      while (J <= Length(AText)) and (CharIn(AText[J], WS)) do
         Inc(J);
       Emit(I);
       LStart := J;
@@ -209,11 +215,11 @@ begin
   repeat
     Changed := False;
     for W in LeadWords do
-      if (Length(Result) > Length(W)) and (Copy(Result, 1, Length(W)) = W) and (Result[Length(W) + 1] in WS) then
+      if (Length(Result) > Length(W)) and (Copy(Result, 1, Length(W)) = W) and (CharIn(Result[Length(W) + 1], WS)) then
       begin
         I := Length(W) + 1;
         J := I;
-        while (J <= Length(Result)) and (Result[J] in WS) do
+        while (J <= Length(Result)) and (CharIn(Result[J], WS)) do
           Inc(J);
         if J <= Length(Result) then
         begin
@@ -272,7 +278,7 @@ var
   LWords: TStringArray;
   W: string;
 begin
-  LWords := SplitString(Trim(AValue), ' ');
+  LWords := SplitText(Trim(AValue), ' ');
   if Length(LWords) = 0 then
     Exit(False);
   W := LowerCase(LWords[0]);
@@ -280,7 +286,7 @@ begin
     SetLength(W, Length(W) - 1);
   if InList(W, FillerStart) then
     Exit(False);
-  if AProper and not ((AValue[1] in ['A'..'Z']) or (Ord(AValue[1]) > 127)) then
+  if AProper and not ((CharIn(AValue[1], ['A'..'Z'])) or (Ord(AValue[1]) > 127)) then
     Exit(False);
   if (ASubject = 'being a {v}') and ((Length(LWords) > 3) or (Pos(' of ', ' ' + LowerCase(AValue) + ' ') > 0)) then
     Exit(False);
@@ -301,7 +307,7 @@ var
 begin
   Result := nil;
   S := Trim(ASentence);
-  while (S <> '') and (S[Length(S)] in [' ', '.', '!']) do
+  while (S <> '') and (CharIn(S[Length(S)], [' ', '.', '!'])) do
     SetLength(S, Length(S) - 1);
   for I := 0 to High(EXTRA_RULES) do
   begin
@@ -312,11 +318,11 @@ begin
       P := CleanPhrase(R.Match[EXTRA_RULES[I].ValueGroup]);
       V := CleanValue(R.Match[EXTRA_RULES[I].ValueGroup]);
       { "I call my mom on Sundays": a name is never said after a preposition or "every" (memlib._NOT_NAME_START) }
-      if EXTRA_RULES[I].Proper and InList(LowerCase(SplitString(Trim(R.Match[EXTRA_RULES[I].ValueGroup]), ' ')[0]),
+      if EXTRA_RULES[I].Proper and InList(LowerCase(SplitText(Trim(R.Match[EXTRA_RULES[I].ValueGroup]), ' ')[0]),
         NotNameStart) then
         Continue;
       { "a beat-up Ford Fiesta": a name starts at its first capital, after a word or two }
-      if EXTRA_RULES[I].Proper and (V <> '') and not ((V[1] in ['A'..'Z']) or (Ord(V[1]) > 127)) then
+      if EXTRA_RULES[I].Proper and (V <> '') and not ((CharIn(V[1], ['A'..'Z'])) or (Ord(V[1]) > 127)) then
       begin
         R2 := Rx('^(?:[a-z][\w-]* ){1,2}([A-Z\x80-\xFF].*)$', False);
         try
@@ -419,7 +425,7 @@ begin
         Continue;
       end;
       { "Ana's city is Lisbon": a fact about someone the user named, kept under that name }
-      if RNamed.Exec(LSent) and not InList(SplitString(RNamed.Match[1], ' ')[0], NotNames) then
+      if RNamed.Exec(LSent) and not InList(SplitText(RNamed.Match[1], ' ')[0], NotNames) then
       begin
         LWho := RNamed.Match[1];
         LWhat := Trim(RNamed.Match[2]);
@@ -456,7 +462,7 @@ begin
         (* "the one with all the serverless things is the wrong account": a subject that
            points at something in the conversation names no lasting thing (memlib._POINTERS) *)
         if (V <> '') and not InList(LowerCase(V), StopValues) and
-          not InList(LowerCase(SplitString(LWhat, ' ')[0]), Pointers) then
+          not InList(LowerCase(SplitText(LWhat, ' ')[0]), Pointers) then
           Result.Add(MakeFact('The ' + LWhat + ' is ' + V + '.', 'the ' + LWhat, V,
             SubjectQuestions('the ' + LWhat), Min(1.0, 0.6 + LBoost), 'world'));
         Continue;
@@ -528,7 +534,7 @@ begin
   T := LowerCase(S) + ' ';
   W := '';
   for C in T do
-    if C in ['a'..'z', '0'..'9'] then
+    if CharIn(C, ['a'..'z', '0'..'9']) then
       W := W + C
     else if W <> '' then
     begin

@@ -14,7 +14,7 @@ unit Mem.LlamaChat;
 interface
 
 uses
-  SysUtils, Classes, Math, Mem.Json, Mem.Config, Mem.Llama;
+  SysUtils, Classes, Math, Mem.Json, Mem.Config, Mem.Llama, Mem.Compat;
 
 type
   ELlama = class(Exception);
@@ -39,7 +39,8 @@ type
        'gemma4' (<|turn>role ... <turn|>, from the template's own text) *)
     FFormat: string;
     function RenderGemma4(AMessages: TJSONArray; AAddAssistant: Boolean): string;
-    function Piece(AToken: TLlamaToken): string;
+    { the token's UTF-8 bytes: a token can end inside a character }
+    function Piece(AToken: TLlamaToken): UTF8String;
     function NewSampler(ATemperature: Double; ANCtx: Integer): PLlamaSampler;
   public
     { a context of ANCtx tokens on AModel (not owned) }
@@ -105,7 +106,7 @@ begin
     Exit;
   EnterCriticalSection(GLock);
   try
-    Write(GLog, AText);
+    Write(GLog, FromUtf8(AText));
     if (ALevel >= 3) or (StrLen(AText) > 0) and (AText[StrLen(AText) - 1] = #10) then
       Flush(GLog);
   finally
@@ -132,6 +133,7 @@ begin
       Append(GLog)
     else
       Rewrite(GLog);
+    SetTextCodePage(GLog, CP_UTF8);
     GLogOpen := True;
     { MEMAGENT_DEBUG=1 leaves llama.cpp's own (unbuffered) stderr logging on }
     if GetEnvironmentVariable('MEMAGENT_DEBUG') <> '1' then
@@ -192,7 +194,7 @@ begin
     MP.main_gpu := AGpu;
   end;
   LlamaTrace('loading model ' + APath);
-  Result := llama_model_load_from_file(PAnsiChar(APath), MP);
+  Result := llama_model_load_from_file(PAnsiChar(ToUtf8(APath)), MP);
   if Result = nil then
     raise ELlama.CreateFmt('llama.cpp could not load %s (see llama.log)', [APath]);
   EnterCriticalSection(GLock);
@@ -318,7 +320,7 @@ begin
   P := llama_model_chat_template(FModel, nil);
   if P = nil then
     raise ELlama.Create('the GGUF model has no chat template');
-  FTemplate := P;
+  FTemplate := FromUtf8(P);
   if Pos('<|turn>', FTemplate) > 0 then
     FFormat := 'gemma4'
   else
@@ -378,7 +380,8 @@ end;
 function TLlamaChat.Prompt(AMessages: TJSONArray; AAddAssistant: Boolean): string;
 var
   LMsgs: array of TLlamaChatMessage;
-  LStrs: array of string;
+  LStrs: array of UTF8String;
+  LTmpl, LBuf: UTF8String;
   I, N: Integer;
 begin
   if FFormat = 'gemma4' then
@@ -387,23 +390,25 @@ begin
   SetLength(LStrs, AMessages.Count * 2);
   for I := 0 to AMessages.Count - 1 do
   begin
-    LStrs[2 * I] := AMessages.Objects[I].Get('role', 'user');
-    LStrs[2 * I + 1] := AMessages.Objects[I].Get('content', '');
+    { held in LStrs until the call returns: the records only point at them }
+    LStrs[2 * I] := ToUtf8(AMessages.Objects[I].Get('role', 'user'));
+    LStrs[2 * I + 1] := ToUtf8(AMessages.Objects[I].Get('content', ''));
     LMsgs[I].role := PAnsiChar(LStrs[2 * I]);
     LMsgs[I].content := PAnsiChar(LStrs[2 * I + 1]);
   end;
-  SetLength(Result, 4096);
-  N := llama_chat_apply_template(PAnsiChar(FTemplate), @LMsgs[0], Length(LMsgs), AAddAssistant,
-    PAnsiChar(Result), Length(Result));
-  if N > Length(Result) then
+  LTmpl := ToUtf8(FTemplate);
+  SetLength(LBuf, 4096);
+  N := llama_chat_apply_template(PAnsiChar(LTmpl), @LMsgs[0], Length(LMsgs), AAddAssistant,
+    PAnsiChar(LBuf), Length(LBuf));
+  if N > Length(LBuf) then
   begin
-    SetLength(Result, N);
-    N := llama_chat_apply_template(PAnsiChar(FTemplate), @LMsgs[0], Length(LMsgs), AAddAssistant,
-      PAnsiChar(Result), Length(Result));
+    SetLength(LBuf, N);
+    N := llama_chat_apply_template(PAnsiChar(LTmpl), @LMsgs[0], Length(LMsgs), AAddAssistant,
+      PAnsiChar(LBuf), Length(LBuf));
   end;
   if N < 0 then
     raise ELlama.Create('llama.cpp does not know this model''s chat template');
-  SetLength(Result, N);
+  Result := FromUtf8(PAnsiChar(LBuf), N);
   (* reasoning off: each assistant turn, past (a training example) or opened
      here, starts on the answer, so a prompt stays a prefix of its example *)
   if FReasoning = 'think' then
@@ -437,23 +442,25 @@ end;
 function TLlamaChat.Tokenize(const AText: string): TLlamaTokens;
 var
   N: Integer;
+  LText: UTF8String;
 begin
   (* the template already holds the special tokens, as in memlib.generate
      (add_special_tokens=False); parse_special turns them into token ids *)
+  LText := ToUtf8(AText);
   Result := nil;
-  SetLength(Result, Length(AText) + 16);
-  N := llama_tokenize(FVocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, True);
+  SetLength(Result, Length(LText) + 16);
+  N := llama_tokenize(FVocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, True);
   if N < 0 then
   begin
     SetLength(Result, -N);
-    N := llama_tokenize(FVocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, True);
+    N := llama_tokenize(FVocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, True);
   end;
   if N < 0 then
     raise ELlama.Create('tokenize failed');
   SetLength(Result, N);
 end;
 
-function TLlamaChat.Piece(AToken: TLlamaToken): string;
+function TLlamaChat.Piece(AToken: TLlamaToken): UTF8String;
 var
   N: Integer;
 begin
@@ -483,7 +490,7 @@ begin
 end;
 
 { the length of the longest prefix of S that ends on a whole UTF-8 character }
-function Utf8Whole(const S: string): Integer;
+function Utf8Whole(const S: UTF8String): Integer;
 var
   I, LNeed: Integer;
   B: Byte;
@@ -543,7 +550,7 @@ begin
       if P = 0 then
         Exit;
       AShown := P + 7;
-      while (AShown < Length(AText)) and (AText[AShown + 1] in [#9, #10, #13, ' ']) do
+      while (AShown < Length(AText)) and (CharIn(AText[AShown + 1], [#9, #10, #13, ' '])) do
         Inc(AShown);
     end;
   end;
@@ -562,7 +569,7 @@ var
   LTok: TLlamaToken;
   NPrompt, NCtx, NBatch, I, LDone, LChunk, LWhole: Integer;
   LSmpl: PLlamaSampler;
-  LPending: string;
+  LPending: UTF8String;
   LShown: Integer;
 begin
   LToks := Tokenize(Prompt(AMessages));
@@ -612,8 +619,8 @@ begin
       LWhole := Utf8Whole(LPending);
       if LWhole > 0 then
       begin
-        Result := Result + Copy(LPending, 1, LWhole);
-        Delete(LPending, 1, LWhole);
+        Result := Result + FromUtf8(PAnsiChar(LPending), LWhole);
+        LPending := Copy(LPending, LWhole + 1, MaxInt);
         { stream what is not thinking: a leading <think> block is held until it closes }
         if Assigned(AOnToken) then
           ShowNew(AOnToken, Result, LShown, False);
@@ -623,7 +630,7 @@ begin
     end;
     (* a reply cut off by max_new_tokens can end inside a character (half an
        emoji): what is left over is not text, so it is dropped *)
-    Result := Result + Copy(LPending, 1, Utf8Whole(LPending));
+    Result := Result + FromUtf8(PAnsiChar(LPending), Utf8Whole(LPending));
     if Assigned(AOnToken) then
       ShowNew(AOnToken, Result, LShown, True);
   finally

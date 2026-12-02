@@ -64,14 +64,16 @@ end;
 function Tokenize(const AText: string; ASpecial: Boolean): TLlamaTokens;
 var
   N: Integer;
+  LText: UTF8String;
 begin
+  LText := ToUtf8(AText);
   Result := nil;
-  SetLength(Result, Length(AText) + 16);
-  N := llama_tokenize(Vocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+  SetLength(Result, Length(LText) + 16);
+  N := llama_tokenize(Vocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   if N < 0 then
   begin
     SetLength(Result, -N);
-    N := llama_tokenize(Vocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+    N := llama_tokenize(Vocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   end;
   if N < 0 then
     raise Exception.Create('tokenize failed');
@@ -153,7 +155,7 @@ begin
   llama_backend_init;
   MP := llama_model_default_params();
   MP.n_gpu_layers := 0;
-  Model := llama_model_load_from_file(PAnsiChar(AnsiString(ParamStr(4))), MP);
+  Model := llama_model_load_from_file(PAnsiChar(ToUtf8(ParamStr(4))), MP);
   if Model = nil then
     raise Exception.Create('could not load ' + ParamStr(4));
   Vocab := llama_model_get_vocab(Model);

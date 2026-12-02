@@ -13,7 +13,7 @@ unit Mem.Text;
 interface
 
 uses
-  SysUtils, Classes;
+  SysUtils, Classes, Mem.Compat;
 
 { S as UTF-8 bytes, ready for PAnsiChar(...) or a stream }
 function ToUtf8(const S: string): UTF8String;
@@ -32,6 +32,21 @@ procedure WriteFileText(const APath, AText: string);
   otherwise reads a file without one in the ANSI codepage }
 procedure LoadLines(AList: TStrings; const APath: string);
 procedure SaveLines(AList: TStrings; const APath: string);
+
+(* C in ASet, the same under both string models. Under UTF-8 strings it is just that;
+   under UTF-16 an ASCII character is looked up as is, and any other one is in ASet
+   when ASet holds the non-ASCII range #128..#255, as its UTF-8 bytes would be (a bare
+   "in" would turn "é" into "?" under FPC, or test only its low byte under Delphi). *)
+function CharIn(C: Char; const ASet: TSysCharSet): Boolean; inline;
+
+{ the index of S in AValues, or -1 (case-sensitive unless AIgnoreCase); the same
+  under both string models, where StrUtils' IndexStr takes AnsiStrings under FPC }
+function StrIndex(const S: string; const AValues: array of string; AIgnoreCase: Boolean = False): Integer;
+
+{ S cut at each ADelim (Delphi's SplitString, the same under both string models) }
+function SplitText(const S: string; ADelim: Char): TStringArray;
+{ the lines of AList as an array }
+function LinesOf(AList: TStrings): TStringArray;
 
 type
   (* Lines from a stream of UTF-8 bytes (a child's stdout): bytes are kept until a
@@ -160,6 +175,52 @@ end;
 procedure SaveLines(AList: TStrings; const APath: string);
 begin
   WriteFileText(APath, AList.Text);
+end;
+
+function CharIn(C: Char; const ASet: TSysCharSet): Boolean;
+begin
+  {$IFDEF UNICODE}
+  if Ord(C) < 128 then
+    Result := AnsiChar(Ord(C)) in ASet
+  else
+    Result := AnsiChar(#128) in ASet;
+  {$ELSE}
+  Result := C in ASet;
+  {$ENDIF}
+end;
+
+function StrIndex(const S: string; const AValues: array of string; AIgnoreCase: Boolean): Integer;
+begin
+  for Result := 0 to High(AValues) do
+    if (AValues[Result] = S) or AIgnoreCase and SameText(AValues[Result], S) then
+      Exit;
+  Result := -1;
+end;
+
+function SplitText(const S: string; ADelim: Char): TStringArray;
+var
+  I, LStart, N: Integer;
+begin
+  Result := nil;
+  N := 0;
+  LStart := 1;
+  for I := 1 to Length(S) + 1 do
+    if (I > Length(S)) or (S[I] = ADelim) then
+    begin
+      SetLength(Result, N + 1);
+      Result[N] := Copy(S, LStart, I - LStart);
+      Inc(N);
+      LStart := I + 1;
+    end;
+end;
+
+function LinesOf(AList: TStrings): TStringArray;
+var
+  I: Integer;
+begin
+  SetLength(Result, AList.Count);
+  for I := 0 to AList.Count - 1 do
+    Result[I] := AList[I];
 end;
 
 { TUtf8LineBuffer }

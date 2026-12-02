@@ -7,7 +7,7 @@ program json_test;
 {$APPTYPE CONSOLE}
 
 uses
-  Mem.Utf8, SysUtils, Classes, Mem.Json;
+  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Text;
 
 var
   GPass, GFail: Integer;
@@ -37,23 +37,23 @@ begin
   end;
 end;
 
-{ the UTF-8 bytes of S, whatever the string type }
+{ the UTF-8 bytes of S in hex, whatever the string type }
 function Utf8Of(const S: string): string;
 var
-  B: TBytes;
+  B: UTF8String;
   I: Integer;
 begin
-  B := TEncoding.UTF8.GetBytes(S);
+  B := ToUtf8(S);
   Result := '';
-  for I := 0 to High(B) do
-    Result := Result + IntToHex(B[I], 2);
+  for I := 1 to Length(B) do
+    Result := Result + IntToHex(Ord(B[I]), 2);
 end;
 
 var
   D, E: TJSONData;
   O: TJSONObject;
   A: TJSONArray;
-  S: TStringStream;
+  S: TBytesStream;
   LSmall: Double;
 begin
   LSmall := 1.5E-7;
@@ -155,7 +155,8 @@ begin
   end;
 
   { streams, BOM, empty input, errors }
-  S := TStringStream.Create(#$EF#$BB#$BF'{"k": "v"}');
+  S := TBytesStream.Create(TBytes.Create($EF, $BB, $BF, Ord('{'), Ord('"'), Ord('k'), Ord('"'), Ord(':'),
+    Ord('"'), Ord('v'), Ord('"'), Ord('}')));
   try
     D := GetJSON(S);
     Check((D as TJSONObject).Get('k', '') = 'v', 'stream with BOM');

@@ -14,7 +14,7 @@ unit Mem.Gguf;
 interface
 
 uses
-  SysUtils, Classes, Math, bufstream;
+  SysUtils, Classes, Math{$IFDEF FPC}, bufstream{$ENDIF};
 
 type
   TGgufShape = record
@@ -40,14 +40,20 @@ function TrainBytesPerToken(const AShape: TGgufShape): Int64;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 const
   T_UINT8 = 0; T_INT8 = 1; T_UINT16 = 2; T_INT16 = 3; T_UINT32 = 4; T_INT32 = 5;
   T_FLOAT32 = 6; T_BOOL = 7; T_STRING = 8; T_ARRAY = 9; T_UINT64 = 10; T_INT64 = 11; T_FLOAT64 = 12;
 
 function ReadGgufShape(const APath: string; out AShape: TGgufShape): Boolean;
 var
+  {$IFDEF FPC}
   F: TFileStream;
-  S: TReadBufStream;
+  {$ENDIF}
+  S: TStream;
   LMagic: array[0..3] of AnsiChar;
   LVersion, LType, LElem: UInt32;
   LTensors, LKvs, I, J, LCount: UInt64;
@@ -68,13 +74,16 @@ var
   function Str: string;
   var
     N: UInt64;
+    LUtf8: UTF8String;
   begin
     N := U64;
     if N > 1 shl 20 then
       raise EReadError.Create('GGUF string too long');
-    SetLength(Result, N);
+    SetLength(LUtf8, N);
     if N > 0 then
-      S.ReadBuffer(Result[1], N);
+      S.ReadBuffer(LUtf8[1], N);
+    { keys and architecture names are ASCII; values are UTF-8 }
+    Result := FromUtf8(LUtf8);
   end;
 
   function Size(AType: UInt32): Integer;
@@ -139,12 +148,17 @@ begin
   if not FileExists(APath) then
     Exit;
   try
+    {$IFDEF FPC}
     F := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
     try
       S := TReadBufStream.Create(F, 1 shl 16);
+    {$ELSE}
+    begin
+      S := TBufferedFileStream.Create(APath, fmOpenRead or fmShareDenyNone, 1 shl 16);
+    {$ENDIF}
       try
         S.ReadBuffer(LMagic, 4);
-        if LMagic <> 'GGUF' then
+        if (LMagic[0] <> 'G') or (LMagic[1] <> 'G') or (LMagic[2] <> 'U') or (LMagic[3] <> 'F') then
           Exit;
         LVersion := U32;
         if (LVersion < 2) or (LVersion > 3) then
@@ -187,9 +201,13 @@ begin
       finally
         S.Free;
       end;
+    {$IFDEF FPC}
     finally
       F.Free;
     end;
+    {$ELSE}
+    end;
+    {$ENDIF}
   except
     on Exception do
     begin

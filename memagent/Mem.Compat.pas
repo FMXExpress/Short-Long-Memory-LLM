@@ -2,11 +2,17 @@ unit Mem.Compat;
 
 (* The few Free Pascal RTL names memagent uses that Delphi's RTL lacks, defined for
    Delphi under the same names so the calling code reads the same for both compilers.
-   Under Free Pascal this unit is empty: the RTL's own versions are used. *)
+   Under Free Pascal this unit is empty, the RTL's own versions being used, except
+   for TStringArray under -Mdelphiunicode (FPC's is an array of AnsiString). *)
 
 {$I memagent.inc}
 
 interface
+
+{$IF DEFINED(FPC) AND DEFINED(UNICODE)}
+type
+  TStringArray = array of string;
+{$IFEND}
 
 {$IFNDEF FPC}
 
@@ -15,6 +21,13 @@ uses
 
 type
   TStringArray = TArray<string>;
+  { FPC's critical-section procedures, on a TCriticalSection }
+  TRTLCriticalSection = TCriticalSection;
+
+procedure InitCriticalSection(var ACs: TRTLCriticalSection);
+procedure DoneCriticalSection(var ACs: TRTLCriticalSection);
+procedure EnterCriticalSection(var ACs: TRTLCriticalSection);
+procedure LeaveCriticalSection(var ACs: TRTLCriticalSection);
 
 { the temporary directory, with a trailing separator }
 function GetTempDir: string;
@@ -152,6 +165,26 @@ begin
     if N = AIndex then
       Exit(Copy(S, LStart, I - LStart));
   end;
+end;
+
+procedure InitCriticalSection(var ACs: TRTLCriticalSection);
+begin
+  ACs := TCriticalSection.Create;
+end;
+
+procedure DoneCriticalSection(var ACs: TRTLCriticalSection);
+begin
+  FreeAndNil(ACs);
+end;
+
+procedure EnterCriticalSection(var ACs: TRTLCriticalSection);
+begin
+  ACs.Enter;
+end;
+
+procedure LeaveCriticalSection(var ACs: TRTLCriticalSection);
+begin
+  ACs.Leave;
 end;
 
 function InterLockedExchangeAdd(var ATarget: Integer; AValue: Integer): Integer;

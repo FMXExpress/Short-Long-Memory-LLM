@@ -123,7 +123,7 @@ implementation
 
 
 uses
-  Mem.Text;
+  Mem.Compat, Mem.Text;
 
 const
   ToolsBlock =
@@ -606,7 +606,7 @@ begin
     Exit;
   if (Judge <> nil) and (FBodyObs.Count > 0) then
   begin
-    P := Judge.Observed(AClaim, FBodyObs.ToStringArray);
+    P := Judge.Observed(AClaim, LinesOf(FBodyObs));
     if P >= FCfg.JudgeGuardMin then
       Result := 'yes'
     else if P < 1 - FCfg.JudgeGuardMin then
