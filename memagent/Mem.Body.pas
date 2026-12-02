@@ -121,7 +121,7 @@ function FactFromStep(const AStep: string): TJSONObject;
 implementation
 
 uses
-  RegExpr, DateUtils, Mem.Engine;
+  Mem.Regex, DateUtils, Mem.Engine;
 
 function Event(AKind: TBodyEventKind; const AText: string): TBodyEvent;
 begin

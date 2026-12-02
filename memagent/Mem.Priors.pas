@@ -26,7 +26,7 @@ unit Mem.Priors;
 interface
 
 uses
-  SysUtils, Classes, StrUtils, Math, RegExpr;
+  SysUtils, Classes, StrUtils, Math, Mem.Regex;
 
 type
   TPriorCandidate = record

@@ -35,7 +35,7 @@ unit Mem.Import;
 interface
 
 uses
-  SysUtils, Classes, DateUtils, StrUtils, Mem.Json, RegExpr;
+  SysUtils, Classes, DateUtils, StrUtils, Mem.Json, Mem.Regex;
 
 type
   TImportMsg = record
