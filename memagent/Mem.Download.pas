@@ -3,7 +3,7 @@ unit Mem.Download;
 (* Fetches the local retrieval models (embedder + reranker) over verified
    HTTPS (see Mem.Https). *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

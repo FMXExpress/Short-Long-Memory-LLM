@@ -18,7 +18,7 @@ program merge_judge;
    scores every combination and threshold. --reuse takes p from an earlier run on the same
    cases, by id, instead of asking the judge: a change to the rules is re-scored in seconds. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

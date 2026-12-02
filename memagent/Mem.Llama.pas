@@ -13,7 +13,7 @@ unit Mem.Llama;
    for it, so a mismatched library fails loudly instead of corrupting
    memory. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 {$packrecords C}
 
 interface
@@ -335,12 +335,12 @@ begin
   if LMissing <> '' then
     raise Exception.Create('llama.cpp library is not ' + LLAMA_TAG + '-compatible, missing:' + LMissing);
   { optional: the training patch }
-  Pointer(llama_adapter_lora_init_new) := GetProcedureAddress(LLlama, 'llama_adapter_lora_init_new');
-  Pointer(llama_adapter_lora_save) := GetProcedureAddress(LLlama, 'llama_adapter_lora_save');
-  Pointer(llama_lora_train_init) := GetProcedureAddress(LLlama, 'llama_lora_train_init');
-  Pointer(llama_lora_train_epoch) := GetProcedureAddress(LLlama, 'llama_lora_train_epoch');
-  Pointer(llama_lora_train_init_adapter) := GetProcedureAddress(LLlama, 'llama_lora_train_init_adapter');
-  Pointer(llama_model_convert_f32) := GetProcedureAddress(LLlama, 'llama_model_convert_f32');
+  @llama_adapter_lora_init_new := GetProcedureAddress(LLlama, 'llama_adapter_lora_init_new');
+  @llama_adapter_lora_save := GetProcedureAddress(LLlama, 'llama_adapter_lora_save');
+  @llama_lora_train_init := GetProcedureAddress(LLlama, 'llama_lora_train_init');
+  @llama_lora_train_epoch := GetProcedureAddress(LLlama, 'llama_lora_train_epoch');
+  @llama_lora_train_init_adapter := GetProcedureAddress(LLlama, 'llama_lora_train_init_adapter');
+  @llama_model_convert_f32 := GetProcedureAddress(LLlama, 'llama_model_convert_f32');
   { optional: the ggml device list, from whichever library exports it (on Windows
     GetProcAddress does not look in a DLL's dependencies) }
   BindAny(ggml_backend_dev_count, 'ggml_backend_dev_count');

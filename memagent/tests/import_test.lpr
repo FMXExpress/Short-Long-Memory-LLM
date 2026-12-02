@@ -3,7 +3,7 @@ program import_test;
 (* Mem.Import on a small sample of each format: which turns are kept, in what order,
    with which times, and that harness-added text never reaches memory. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

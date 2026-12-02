@@ -37,7 +37,7 @@ unit Mem.Body;
    What the agent does with the events (memory, the rule check that stops a
    subtask a prior forbids) is in Mem.Agent. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -425,8 +425,8 @@ begin
       raise EBody.Create('body program sent a JSON value that is not an object');
     LKind := TJSONObject(LJson).Get('event', '');
     AEvent.Text := TJSONObject(LJson).Get('text', '');
-    case LKind of
-      'ready':
+    case IndexStr(LKind, ['ready', 'subtask', 'observation', 'done', 'failed', 'checked']) of
+      0:
         begin
           FName := TJSONObject(LJson).Get('name', 'body');
           FPlans := TJSONObject(LJson).Get('plans', False);
@@ -434,11 +434,11 @@ begin
           AEvent.Kind := bkInfo;
           AEvent.Text := 'ready: ' + FName;
         end;
-      'subtask': AEvent.Kind := bkSubtask;
-      'observation': AEvent.Kind := bkObservation;
-      'done': AEvent.Kind := bkDone;
-      'failed': AEvent.Kind := bkFailed;
-      'checked': AEvent.Kind := bkChecked;
+      1: AEvent.Kind := bkSubtask;
+      2: AEvent.Kind := bkObservation;
+      3: AEvent.Kind := bkDone;
+      4: AEvent.Kind := bkFailed;
+      5: AEvent.Kind := bkChecked;
     else
       AEvent.Kind := bkInfo;
     end;
@@ -571,10 +571,10 @@ var
 begin
   Result := nil;
   LLog := IncludeTrailingPathDelimiter(ACfg.LogDir) + 'body.log';
-  case ACfg.BodyDriver of
-    'none', '': ;
-    'mock': Result := TMockBody.Create(ACfg.BodyArgs);
-    'lerobot', 'process':
+  case IndexStr(ACfg.BodyDriver, ['none', '', 'mock', 'lerobot', 'process']) of
+    0, 1: ;
+    2: Result := TMockBody.Create(ACfg.BodyArgs);
+    3, 4:
       begin
         if ACfg.BodyDriver = 'lerobot' then
         begin

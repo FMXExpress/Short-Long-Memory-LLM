@@ -21,7 +21,7 @@ unit Mem.Priors;
    an answering verb, I prefer + an answer word); a one-off request ("use
    Python for this") is not one. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

@@ -30,7 +30,7 @@ unit Mem.Import;
    The ChatGPT, Claude Code, Pi and OpenCode readers follow PasClaw's
    PasClaw.Session.Port (MIT, the same author), rewritten on fpjson. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -723,13 +723,13 @@ begin
       if (Str(O, 'type') = 'session_meta') or (Str(O, 'type') = 'response_item') or
         ((Str(O, 'id') <> '') and (O.Find('instructions') <> nil)) then
       begin
-        ReadLines(T, 'codex', FileStem(AName), @CodexLine, AConvs);
+        ReadLines(T, 'codex', FileStem(AName), CodexLine, AConvs);
         Exit('codex');
       end;
       if (O.Find('type') <> nil) and ((O.Find('message') <> nil) or (O.Find('summary') <> nil) or
         (O.Find('uuid') <> nil) or (O.Find('sessionId') <> nil)) then
       begin
-        ReadLines(T, 'claude-code', FileStem(AName), @ClaudeCodeLine, AConvs);
+        ReadLines(T, 'claude-code', FileStem(AName), ClaudeCodeLine, AConvs);
         Exit('claude-code');
       end;
     end;

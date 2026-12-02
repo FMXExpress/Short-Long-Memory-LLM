@@ -5,7 +5,7 @@ program memagent;
    Long-term:  facts baked into a LoRA by a background trainer on a second
                GPU and hot-swapped into the running model. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}

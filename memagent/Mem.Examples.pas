@@ -28,7 +28,7 @@ unit Mem.Examples;
    Built from the fact's text, subject and value with rules, so it works for
    a 135M model that cannot write its own paraphrases. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

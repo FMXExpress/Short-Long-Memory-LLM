@@ -9,7 +9,7 @@ unit Mem.Extract;
    the shape TMemStore.AddFact takes. Text is UTF-8; non-ASCII bytes count as
    word characters, as Python's \w counts non-ASCII letters. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -249,7 +249,7 @@ begin
     Result.Add(S);
 end;
 
-{ memlib._fill: {v} the cleaned value, {p} the value as said, {1}.. the groups }
+(* memlib._fill: {v} the cleaned value, {p} the value as said, {1}.. the groups *)
 function Fill(const ATemplate, AValue, APhrase: string; R: TRegExpr; ALower: Boolean): string;
 var
   I: Integer;

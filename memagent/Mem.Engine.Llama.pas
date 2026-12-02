@@ -8,7 +8,7 @@ unit Mem.Engine.Llama;
 
    Generation itself is Mem.LlamaChat, shared with the trainer. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -137,7 +137,7 @@ begin
   FOnToken := AOnToken;
   try
     if Assigned(AOnToken) then
-      Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature, @EmitToken)
+      Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature, EmitToken)
     else
       Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature);
   except

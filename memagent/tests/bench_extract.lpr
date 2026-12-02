@@ -10,7 +10,7 @@ program bench_extract;
    A fact counts when some extracted fact's value contains the expected
    value (case-insensitive). -v lists the misses and what was extracted. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

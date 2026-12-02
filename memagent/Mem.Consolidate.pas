@@ -24,7 +24,7 @@ unit Mem.Consolidate;
    lock: the trainer releases the chat model only while no line is being
    handled, and a line takes the device back before it touches the engine. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

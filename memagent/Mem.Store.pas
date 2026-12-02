@@ -12,7 +12,7 @@ unit Mem.Store;
    adapters  every consolidation result, for /adapter and /rollback
    meta      small key/value state (active adapter, last consolidation) *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -377,7 +377,7 @@ begin
     LQuestions := '[]';
   FDb.Exec('INSERT INTO facts(text, subject, value, questions, kind, confidence, source_msg, created_at)' +
     ' VALUES(?,?,?,?,?,?,?,?)', [AFact.Get('text', ''), LSubject, LValue, LQuestions,
-    AFact.Get('kind', 'user'), Extended(AFact.Get('confidence', 0.5)), ASourceMsg, NowUnix]);
+    AFact.Get('kind', 'user'), AFact.Get('confidence', 0.5), ASourceMsg, NowUnix]);
   AId := FDb.LastId;
   FDb.Exec('INSERT INTO facts_fts(rowid, text, subject) VALUES(?,?,?)',
     [AId, AFact.Get('text', ''), LSubject]);
@@ -837,7 +837,7 @@ begin
       begin
         FDb.Exec('INSERT INTO facts(text, subject, value, questions, kind, confidence, source_msg, created_at)' +
           ' VALUES(?,?,?,?,?,?,?,?)', [LWant[J], LWantSubj[J], LWantValue[J], '[]', 'derived',
-          Extended(1.0), 0, NowUnix]);
+          1.0, 0, NowUnix]);
         LId := FDb.LastId;
         FDb.Exec('INSERT INTO facts_fts(rowid, text, subject) VALUES(?,?,?)', [LId, LWant[J], LWantSubj[J]]);
         LHave.Add(LWant[J]);
@@ -971,8 +971,8 @@ procedure TMemStore.RecordAdapter(const AId, APath, AStatus: string; ANFacts, NP
   ARecall, APplRatio: Double);
 begin
   FDb.Exec('INSERT OR REPLACE INTO adapters(id, path, created_at, n_facts, n_passed, recall, ppl_ratio, status)' +
-    ' VALUES(?,?,?,?,?,?,?,?)', [AId, APath, NowUnix, ANFacts, NPassed, Extended(ARecall),
-    Extended(APplRatio), AStatus]);
+    ' VALUES(?,?,?,?,?,?,?,?)', [AId, APath, NowUnix, ANFacts, NPassed, ARecall,
+    APplRatio, AStatus]);
 end;
 
 procedure TMemStore.SetAdapterStatus(const AId, AStatus: string);
@@ -1062,7 +1062,7 @@ begin
     ' (SELECT count(*) FROM prior_evidence e WHERE e.prior_id = p.id), p.scope FROM priors p' +
     ' WHERE NOT ? OR (p.deprecated = 0 AND p.alpha / (p.alpha + p.beta) >= ?)' +
     ' ORDER BY p.deprecated, p.alpha / (p.alpha + p.beta) DESC, p.updated_at DESC, p.id DESC LIMIT ?',
-    [AActiveOnly, Extended(AMinConfidence), Int64(ALimit)]);
+    [AActiveOnly, AMinConfidence, Int64(ALimit)]);
   try
     N := 0;
     while Q.Step do
@@ -1093,7 +1093,7 @@ function TMemStore.AddPrior(const ABelief, AKey, AKind, AReason, AScope: string;
   AAlpha, ABeta: Double): Int64;
 begin
   FDb.Exec('INSERT INTO priors(belief, key, polarity, alpha, beta, kind, reason, scope, created_at, updated_at)' +
-    ' VALUES(?,?,?,?,?,?,?,?,?,?)', [ABelief, AKey, APolarity, Extended(AAlpha), Extended(ABeta), AKind, AReason,
+    ' VALUES(?,?,?,?,?,?,?,?,?,?)', [ABelief, AKey, APolarity, AAlpha, ABeta, AKind, AReason,
     AScope, NowUnix, NowUnix]);
   Result := FDb.LastId;
 end;

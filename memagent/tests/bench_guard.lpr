@@ -9,7 +9,7 @@ program bench_guard;
    confabulation (unknown questions) are reported before and after, plus how
    many correct answers the guard wrongly blocked. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

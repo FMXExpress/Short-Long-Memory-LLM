@@ -8,7 +8,7 @@ program grade;
    OUT: the same array, each item with "p_correct" (calibrated) and "ms". The judge's
    GGUF is [judge] model, or OpenJev-Flash-9B in <cache>/jev (downloaded once). *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}

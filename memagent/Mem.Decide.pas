@@ -31,7 +31,7 @@ unit Mem.Decide;
    AUC 0.93); the rule guard (Mem.Guard) kept 28 and blocked 37 (0.54). 11.5 s per
    judgement on 4 CPU cores, well under a second on a GPU. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

@@ -4,7 +4,7 @@ unit Mem.Db;
    autocommit mode, so the Python trainer can read facts at any moment
    without waiting on a transaction memagent forgot to close. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

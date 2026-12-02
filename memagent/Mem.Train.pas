@@ -32,7 +32,7 @@ unit Mem.Train;
    model, made once next to it: on the CPU the backward pass through f16
    weights is 6x slower. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -597,7 +597,7 @@ begin
       else
         LPerFact := Max(2, FCfg.TrainParaphrases div 3);
       if FCfg.TrainExamples = 'varied' then
-        LQAs := VariedExamples(LFacts, I, LPerFact, @Rand)
+        LQAs := VariedExamples(LFacts, I, LPerFact, Rand)
       else
         LQAs := TemplateExamples(LFacts[I], LPerFact);
       for J := 0 to High(LQAs) do

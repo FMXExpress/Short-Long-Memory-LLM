@@ -5,7 +5,7 @@ unit Mem.Engine;
    lines, and an in-process llama.cpp engine can replace it later without
    the agent noticing. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 

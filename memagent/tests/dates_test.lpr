@@ -2,7 +2,7 @@ program dates_test;
 
 (* Mem.Dates on fixed cases: dates_test exits 1 on the first mismatch. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 uses
   SysUtils, Mem.Dates;

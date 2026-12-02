@@ -24,7 +24,7 @@ unit Mem.Agent;
    it starts it, not a substitute for limits in the robot itself. What it did
    goes into the conversation and, for "put X in Y" steps, into facts. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -147,7 +147,7 @@ begin
   FSession := FormatDateTime('yyyymmdd"T"hhnnss', Now);
   FTiming := GetEnvironmentVariable('MEMAGENT_TIMING') = '1';
   if FCfg.TrainWhen = 'idle' then
-    SetReleaseChat(@FEngine.Release);
+    SetReleaseChat(FEngine.Release);
 end;
 
 procedure TAgent.BeginLine(const ALine: string);
@@ -654,7 +654,7 @@ begin
       FBodyObs.Clear;
       FBodyStopped := '';
       try
-        LEnd := FBody.Act(LTask, LContext, LRules, @OnBodyEvent, FCfg.BodyMaxSeconds);
+        LEnd := FBody.Act(LTask, LContext, LRules, OnBodyEvent, FCfg.BodyMaxSeconds);
       except
         on E: Exception do
         begin
@@ -1293,7 +1293,7 @@ begin
     else
     begin
       Write('pal> ');
-      LReply := FEngine.Generate(LMessages, True, @OnToken);
+      LReply := FEngine.Generate(LMessages, True, OnToken);
       WriteLn;
     end;
     LMs[2] := FFirstTokenMs;
@@ -1302,7 +1302,7 @@ begin
     while FCfg.Tools and (I < 3) and RunTools(LReply, LMessages) do
     begin
       Write('pal> ');
-      LReply := FEngine.Generate(LMessages, True, @OnToken);
+      LReply := FEngine.Generate(LMessages, True, OnToken);
       WriteLn;
       Inc(I);
     end;
@@ -1769,12 +1769,12 @@ begin
       LMessages.Add(Msg('system', FCfg.Priors));
       LMessages.Add(Msg('user', LArg));
       Write('base, no memory  > ');
-      FEngine.Generate(LMessages, False, @OnToken);
+      FEngine.Generate(LMessages, False, OnToken);
       WriteLn;
       if FEngine.ActiveAdapter <> '' then
       begin
         Write('LoRA, no RAG     > ');
-        FEngine.Generate(LMessages, True, @OnToken);
+        FEngine.Generate(LMessages, True, OnToken);
         WriteLn;
       end
       else
@@ -1794,7 +1794,7 @@ begin
       if FEngine.ActiveAdapter = '' then
         Write('(no adapter yet)')
       else
-        FEngine.Generate(LMessages, True, @OnToken);
+        FEngine.Generate(LMessages, True, OnToken);
       WriteLn;
     finally
       LMessages.Free;

@@ -14,7 +14,7 @@ unit Mem.Recall;
 
    Facts are matched as "subject: text" (FactDoc). *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
@@ -138,7 +138,7 @@ begin
   ATiming.EmbedMs := MsBetween(T);
   T := Now;
   AFacts := AStore.HybridFacts(AQuery, LVec, ARet.EmbedderId, ACfg.RetrievalPool, MinCosFor(ACfg, ARet),
-    ACfg.RagIncludeBaked, @ForeignOwner);
+    ACfg.RagIncludeBaked, ForeignOwner);
   AMsgs := AStore.HybridMessages(AQuery, LVec, ARet.EmbedderId, ABeforeId, ACfg.MsgPool,
     MinCosFor(ACfg, ARet));
   ATiming.SearchMs := MsBetween(T);

@@ -6,7 +6,7 @@ unit Mem.Onnx.Posix;
    drops it in the cache dir as onnxruntime.so / onnxruntime.dylib, which is
    where EnsureOnnxRuntime looks for it. *)
 
-{$mode objfpc}{$H+}
+{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
 
 interface
 
