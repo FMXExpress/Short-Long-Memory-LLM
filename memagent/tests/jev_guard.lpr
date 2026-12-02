@@ -18,12 +18,12 @@ program jev_guard;
    think=1 adds the empty <think></think> block OpenJev's chat template expects; 0 for
    a model without one (Qwen2.5). *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, Math, DateUtils, fpjson, jsonparser, Mem.Store, Mem.Retrieval, Mem.Guard,
-  Mem.Llama;
+  Mem.Utf8, SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard,
+  Mem.Llama, Mem.Text;
 
 const
   CQuestion = 'The assistant answered the user''s question about the user''s own people. Decide whether ' +
@@ -48,7 +48,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text);
   finally
     L.Free;
@@ -64,14 +64,16 @@ end;
 function Tokenize(const AText: string; ASpecial: Boolean): TLlamaTokens;
 var
   N: Integer;
+  LText: UTF8String;
 begin
+  LText := ToUtf8(AText);
   Result := nil;
-  SetLength(Result, Length(AText) + 16);
-  N := llama_tokenize(Vocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+  SetLength(Result, Length(LText) + 16);
+  N := llama_tokenize(Vocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   if N < 0 then
   begin
     SetLength(Result, -N);
-    N := llama_tokenize(Vocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+    N := llama_tokenize(Vocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   end;
   if N < 0 then
     raise Exception.Create('tokenize failed');
@@ -153,7 +155,7 @@ begin
   llama_backend_init;
   MP := llama_model_default_params();
   MP.n_gpu_layers := 0;
-  Model := llama_model_load_from_file(PAnsiChar(AnsiString(ParamStr(4))), MP);
+  Model := llama_model_load_from_file(PAnsiChar(ToUtf8(ParamStr(4))), MP);
   if Model = nil then
     raise Exception.Create('could not load ' + ParamStr(4));
   Vocab := llama_model_get_vocab(Model);
@@ -204,7 +206,7 @@ begin
     WriteLn(Format('%d/%d right=%s guard=%s p_yes=%.3f %dms', [I + 1, Cases.Count,
       BoolToStr(C.Get('right', False), 'Y', 'N'), BoolToStr(Allow, 'allow', 'block'), Noul,
       MilliSecondsBetween(Now, Start)]));
-    Out_.SaveToFile(ParamStr(5));
+    SaveLines(Out_, ParamStr(5));
   end;
   Out_.Free;
   llama_free(Ctx);

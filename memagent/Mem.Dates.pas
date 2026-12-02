@@ -13,12 +13,12 @@ unit Mem.Dates;
    any other against the time it is stored. The original words stay; the date is added
    in parentheses after them, once (a second pass adds nothing). *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, DateUtils, StrUtils, Math, RegExpr;
+  SysUtils, DateUtils, StrUtils, Math, Mem.Regex;
 
 { the date in a leading "[... 8 May, 2023 ...]", if the message starts with one }
 function LeadDate(const AText: string; out ADate: TDateTime): Boolean;

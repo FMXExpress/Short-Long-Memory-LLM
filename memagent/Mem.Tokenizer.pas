@@ -16,7 +16,7 @@ unit Mem.Tokenizer;
                        falling back to [UNK] for an unmatchable word.
   The result is wrapped with [CLS] ... [SEP] and truncated to the model limit. }
 
-{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}
+{$I memagent.inc}
 
 interface
 

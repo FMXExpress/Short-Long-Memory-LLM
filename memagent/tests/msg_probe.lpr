@@ -9,11 +9,11 @@ program msg_probe;
    search to messages stored before it, as a turn would. Used to measure how much of
    a LoCoMo answer's evidence reaches the prompt (bench/locomo_recall.py). *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, fpjson, Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
+  Mem.Utf8, SysUtils, Mem.Json, Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
 
 var
   Cfg: TMemConfig;
@@ -29,7 +29,7 @@ var
 begin
   if ParamCount < 4 then
   begin
-    WriteLn(StdErr, 'usage: msg_probe <cache_dir> <memory.db> <before_id> <pool> < questions > hits.jsonl');
+    WriteLn(ErrOutput, 'usage: msg_probe <cache_dir> <memory.db> <before_id> <pool> < questions > hits.jsonl');
     Halt(2);
   end;
   Cfg := TMemConfig.Create;

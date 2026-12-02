@@ -3,7 +3,7 @@ program https_get;
 (* Test driver for Mem.Https: https_get <url> <dest>. Exit 0 on success,
    1 with the error on stderr otherwise. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
@@ -15,7 +15,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, E.ClassName, ': ', E.Message);
+      WriteLn(ErrOutput, E.ClassName, ': ', E.Message);
       Halt(1);
     end;
   end;

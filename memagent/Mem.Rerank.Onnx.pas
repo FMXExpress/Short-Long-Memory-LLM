@@ -24,7 +24,7 @@ unit Mem.Rerank.Onnx;
   exactly like the embedder. The pure tokenization / pair-encoding logic
   (EncodePair) has no such dependency and is unit-tested on its own. }
 
-{$IFDEF FPC}{$MODE DELPHI}{$H+}{$ENDIF}
+{$I memagent.inc}
 {$IFDEF FPC}{$CODEPAGE UTF8}{$ENDIF}
 
 interface

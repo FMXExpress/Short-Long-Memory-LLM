@@ -5,7 +5,7 @@ program retrieval_test;
    <cache_dir> (memagent --provision); without them only the static tier runs.
    Usage: retrieval_test <cache_dir> *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

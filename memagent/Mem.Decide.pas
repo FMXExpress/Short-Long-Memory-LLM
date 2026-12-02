@@ -31,12 +31,12 @@ unit Mem.Decide;
    AUC 0.93); the rule guard (Mem.Guard) kept 28 and blocked 37 (0.54). 11.5 s per
    judgement on 4 CPU cores, well under a second on a GPU. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, Classes, Math, DateUtils, fpjson, Mem.Config, Mem.Llama, Mem.LlamaChat;
+  SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Config, Mem.Llama, Mem.LlamaChat;
 
 type
   TDoubleArray = array of Double;
@@ -78,7 +78,7 @@ function JudgeModelPath(ACfg: TMemConfig; AVerbose: Boolean): string;
 implementation
 
 uses
-  StrUtils, Mem.Https;
+  StrUtils, Mem.Https, Mem.Text;
 
 const
   { name, repo file, T, noul_t (the model card's calibration for the family) }
@@ -144,7 +144,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[setup] judge download failed: ', E.Message);
+      WriteLn(ErrOutput, '[setup] judge download failed: ', E.Message);
       Result := '';
     end;
   end;
@@ -186,7 +186,7 @@ begin
   end;
   FillChar(LBuf, SizeOf(LBuf), 0);
   llama_model_desc(FModel, @LBuf[0], SizeOf(LBuf) - 1);
-  FDesc := Format('%s (%s) on %s', [ExtractFileName(AModelPath), string(PAnsiChar(@LBuf[0])),
+  FDesc := Format('%s (%s) on %s', [ExtractFileName(AModelPath), FromUtf8(PAnsiChar(@LBuf[0])),
     DeviceName(ACfg.InferGpu)]);
 end;
 
@@ -202,14 +202,16 @@ end;
 function TJudge.Tokenize(const AText: string; ASpecial: Boolean): TLlamaTokens;
 var
   N: Integer;
+  LText: UTF8String;
 begin
+  LText := ToUtf8(AText);
   Result := nil;
-  SetLength(Result, Length(AText) + 16);
-  N := llama_tokenize(FVocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+  SetLength(Result, Length(LText) + 16);
+  N := llama_tokenize(FVocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   if N < 0 then
   begin
     SetLength(Result, -N);
-    N := llama_tokenize(FVocab, PAnsiChar(AText), Length(AText), @Result[0], Length(Result), False, ASpecial);
+    N := llama_tokenize(FVocab, PAnsiChar(LText), Length(LText), @Result[0], Length(Result), False, ASpecial);
   end;
   if N < 0 then
     raise ELlama.Create('the judge could not tokenize its prompt');

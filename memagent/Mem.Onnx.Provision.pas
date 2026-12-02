@@ -15,7 +15,7 @@ unit Mem.Onnx.Provision;
     3. Otherwise fall back to the system loader (LD_LIBRARY_PATH / in-box DLL).
   Then InitOrtApi + EnsureOrtDefaults. Raises on failure. }
 
-{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}
+{$I memagent.inc}
 
 interface
 

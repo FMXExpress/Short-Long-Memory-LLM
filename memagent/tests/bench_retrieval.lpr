@@ -15,12 +15,12 @@ program bench_retrieval;
    memory fills up with and what retrieval has to rank below the right
    fact. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, DateUtils, Math, fpjson, jsonparser,
-  Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall;
+  Mem.Utf8, SysUtils, Classes, DateUtils, Math, Mem.Json,
+  Mem.Config, Mem.Store, Mem.Retrieval, Mem.Recall, Mem.Text;
 
 type
   TMode = record
@@ -108,7 +108,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;

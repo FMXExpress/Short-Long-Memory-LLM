@@ -8,12 +8,12 @@ unit Mem.Engine.Llama;
 
    Generation itself is Mem.LlamaChat, shared with the trainer. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, Classes, Process, fpjson, Mem.Config, Mem.Engine, Mem.Llama, Mem.LlamaChat, Mem.Extract,
+  SysUtils, Classes, Mem.Process, Mem.Json, Mem.Text, Mem.Config, Mem.Engine, Mem.Llama, Mem.LlamaChat, Mem.Extract,
   Mem.Consolidate;
 
 type
@@ -82,9 +82,9 @@ begin
   FChat := TLlamaChat.Create(FModel, FCfg.CtxTokens, LlamaThreads(FCfg.LlamaThreads));
   { the adapters it had, back on the reloaded model }
   if FActivePath <> '' then
-    FAdapter := llama_adapter_lora_init(FModel, PAnsiChar(AdapterGguf(FActivePath)));
+    FAdapter := llama_adapter_lora_init(FModel, PAnsiChar(ToUtf8(AdapterGguf(FActivePath))));
   if FFastPath <> '' then
-    FFast := llama_adapter_lora_init(FModel, PAnsiChar(AdapterGguf(FFastPath)));
+    FFast := llama_adapter_lora_init(FModel, PAnsiChar(ToUtf8(AdapterGguf(FFastPath))));
   ChatBack;
 end;
 
@@ -137,7 +137,7 @@ begin
   FOnToken := AOnToken;
   try
     if Assigned(AOnToken) then
-      Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature, @EmitToken)
+      Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature, EmitToken)
     else
       Result := FChat.GenerateWith(AMessages, LAdapters, AMaxNewTokens, ATemperature);
   except
@@ -180,8 +180,8 @@ end;
 procedure TLlamaEngine.ExportAdapter(const ADir, AGguf: string);
 var
   P: TProcess;
-  LOut: string;
-  LBuf: array[0..4095] of Char;
+  LOut: TUtf8LineBuffer;
+  LBuf: array[0..4095] of Byte;
   N: Integer;
 begin
   (* An adapter trained before this engine was selected has no GGUF yet.
@@ -195,18 +195,18 @@ begin
     InheritEnvironment(P);
     P.Environment.Add(GpuEnv(-1));
     P.Execute;
-    LOut := '';
-    repeat
-      N := P.Output.Read(LBuf, SizeOf(LBuf));
-      if N > 0 then
-      begin
-        SetLength(LOut, Length(LOut) + N);
-        Move(LBuf[0], LOut[Length(LOut) - N + 1], N);
-      end;
-    until N <= 0;
-    P.WaitOnExit;
-    if (P.ExitCode <> 0) or not FileExists(AGguf) then
-      raise EEngine.CreateFmt('could not convert %s to GGUF: %s', [ADir, Trim(LOut)]);
+    LOut := TUtf8LineBuffer.Create;
+    try
+      repeat
+        N := P.Output.Read(LBuf, SizeOf(LBuf));
+        LOut.Append(LBuf, N);
+      until N <= 0;
+      P.WaitOnExit;
+      if (P.ExitCode <> 0) or not FileExists(AGguf) then
+        raise EEngine.CreateFmt('could not convert %s to GGUF: %s', [ADir, Trim(LOut.TakeAll)]);
+    finally
+      LOut.Free;
+    end;
   finally
     P.Free;
   end;
@@ -221,7 +221,7 @@ begin
   if not FileExists(LGguf) then
     ExportAdapter(APath, LGguf);
   EnsureLoaded;
-  LNew := llama_adapter_lora_init(FModel, PAnsiChar(LGguf));
+  LNew := llama_adapter_lora_init(FModel, PAnsiChar(ToUtf8(LGguf)));
   if LNew = nil then
     raise EEngine.CreateFmt('llama.cpp could not load the adapter %s (see llama.log)', [LGguf]);
   { the swap: the next Generate attaches the new adapter }
@@ -253,7 +253,7 @@ var
   LNew: PLlamaAdapter;
 begin
   EnsureLoaded;
-  LNew := llama_adapter_lora_init(FModel, PAnsiChar(AdapterGguf(APath)));
+  LNew := llama_adapter_lora_init(FModel, PAnsiChar(ToUtf8(AdapterGguf(APath))));
   if LNew = nil then
     raise EEngine.CreateFmt('llama.cpp could not load the adapter %s (see llama.log)', [AdapterGguf(APath)]);
   ClearFastAdapter;

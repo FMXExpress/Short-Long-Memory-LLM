@@ -12,7 +12,7 @@ unit Mem.Retrieval;
      <cache>/onnxruntime.so                    (Linux; .dylib / .dll elsewhere)
      <cache>/models/<model>/model.onnx + vocab.txt *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
@@ -21,7 +21,7 @@ uses
   Mem.Embed.Models, Mem.Tokenizer, Mem.Embed.Onnx, Mem.Embed.Static, Mem.Rerank.Onnx;
 
 type
-  TVector = specialize TArray<Single>;
+  TVector = TArray<Single>;
   TScoreArray = array of Single;
 
   TRetrieval = class
@@ -224,7 +224,7 @@ end;
 
 function TRetrieval.Embed(const AText: string): TVector;
 var
-  LIds: specialize TArray<Int64>;
+  LIds: TArray<Int64>;
 begin
   Result := nil;
   if Trim(AText) = '' then
@@ -241,7 +241,7 @@ end;
 function TRetrieval.RerankScores(const AQuery: string; const ADocs: array of string): TScoreArray;
 var
   I: Integer;
-  LScores: specialize TArray<Single>;
+  LScores: TArray<Single>;
 begin
   SetLength(Result, Length(ADocs));
   if FReranker = nil then
@@ -267,12 +267,12 @@ end;
 
 function TRetrieval.Describe: string;
 begin
-  case FTier of
-    'onnx': Result := 'embedder ' + FEmbedId + ' (onnx)';
-    'static': Result := 'embedder ' + FEmbedId + ' (lexical fallback)';
+  if FTier = 'onnx' then
+    Result := 'embedder ' + FEmbedId + ' (onnx)'
+  else if FTier = 'static' then
+    Result := 'embedder ' + FEmbedId + ' (lexical fallback)'
   else
     Result := 'embedder off';
-  end;
   if FReranker <> nil then
     Result := Result + ', reranker ' + FRerankKey
   else
@@ -295,27 +295,27 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[provision] ONNX Runtime: ', E.Message);
+      WriteLn(ErrOutput, '[provision] ONNX Runtime: ', E.Message);
       Exit;
     end;
   end;
   {$ELSE}
   if not EnsurePosixOrt(ACacheDir, LMsg) then
   begin
-    WriteLn(StdErr, '[provision] ONNX Runtime: ', LMsg);
+    WriteLn(ErrOutput, '[provision] ONNX Runtime: ', LMsg);
     Exit;
   end;
   WriteLn('[provision] ONNX Runtime: ', LMsg);
   {$ENDIF}
   if not LoadRuntime(ACacheDir, LErr) then
   begin
-    WriteLn(StdErr, '[provision] ONNX Runtime does not load: ', LErr);
+    WriteLn(ErrOutput, '[provision] ONNX Runtime does not load: ', LErr);
     Exit;
   end;
 
   if not FindModelSpec(AEmbedModel, LSpec) then
   begin
-    WriteLn(StdErr, '[provision] unknown embed model ', AEmbedModel, ' (have: ', ModelKeys, ')');
+    WriteLn(ErrOutput, '[provision] unknown embed model ', AEmbedModel, ' (have: ', ModelKeys, ')');
     Exit;
   end;
   { a download that still fails leaves retrieval on the lexical embedder, not a crash }
@@ -332,7 +332,7 @@ begin
   begin
     if not FindRerankerSpec(ARerankModel, LSpec) then
     begin
-      WriteLn(StdErr, '[provision] unknown rerank model ', ARerankModel, ' (have: ', RerankerKeys, ')');
+      WriteLn(ErrOutput, '[provision] unknown rerank model ', ARerankModel, ' (have: ', RerankerKeys, ')');
       Exit;
     end;
     LDl := TModelDownloader.Create(LSpec, ModelDir(ACacheDir, LSpec.SubDir), True);
@@ -346,7 +346,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[provision] download failed: ', E.Message);
+      WriteLn(ErrOutput, '[provision] download failed: ', E.Message);
       Exit;
     end;
   end;

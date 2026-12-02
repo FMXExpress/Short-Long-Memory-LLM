@@ -6,7 +6,7 @@ unit Mem.Onnx.Posix;
    drops it in the cache dir as onnxruntime.so / onnxruntime.dylib, which is
    where EnsureOnnxRuntime looks for it. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
@@ -21,11 +21,11 @@ function EnsurePosixOrt(const ACacheDir: string; out AMsg: string): Boolean;
 implementation
 
 uses
-  SysUtils, Classes, Mem.Https;
+  SysUtils, Classes, Mem.Https{$IFNDEF FPC}, Mem.Process{$ENDIF};
 
 function InstalledLibPath(const ACacheDir: string): string;
 begin
-  {$IFDEF DARWIN}
+  {$IF DEFINED(DARWIN) OR DEFINED(MACOS)}
   Result := IncludeTrailingPathDelimiter(ACacheDir) + 'onnxruntime.dylib';
   {$ELSE}
   Result := IncludeTrailingPathDelimiter(ACacheDir) + 'onnxruntime.so';
@@ -48,11 +48,11 @@ begin
     AMsg := 'already installed';
     Exit(True);
   end;
-  {$IFDEF DARWIN}
+  {$IF DEFINED(DARWIN) OR DEFINED(MACOS)}
   LAsset := 'onnxruntime-osx-universal2-' + ORT_POSIX_VERSION + '.tgz';
   LGlob := 'libonnxruntime*.dylib';
   {$ELSE}
-    {$IFDEF CPUAARCH64}
+    {$IF DEFINED(CPUAARCH64) OR DEFINED(CPUARM64)}
   LAsset := 'onnxruntime-linux-aarch64-' + ORT_POSIX_VERSION + '.tgz';
     {$ELSE}
   LAsset := 'onnxruntime-linux-x64-' + ORT_POSIX_VERSION + '.tgz';

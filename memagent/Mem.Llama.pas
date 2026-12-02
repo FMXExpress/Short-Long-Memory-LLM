@@ -4,7 +4,7 @@ unit Mem.Llama;
 
    Only the calls the agent needs: load a GGUF model, apply its chat
    template, tokenize, decode, sample, and attach/detach LoRA adapters.
-   The library is loaded with dynlibs so the agent still builds and runs
+   The library is loaded at run time (Mem.DynLib) so the agent still builds and runs
    (on the Python engine) on a machine without llama.cpp.
 
    The record layouts must match the llama.h the library was built from.
@@ -13,13 +13,18 @@ unit Mem.Llama;
    for it, so a mismatched library fails loudly instead of corrupting
    memory. *)
 
-{$mode objfpc}{$H+}
-{$packrecords C}
+{$I memagent.inc}
+{$IFDEF FPC}
+  {$PACKRECORDS C}
+{$ELSE}
+  {$ALIGN 8}
+  {$MINENUMSIZE 4}
+{$ENDIF}
 
 interface
 
 uses
-  SysUtils, Math, DynLibs, ctypes;
+  SysUtils, Math, Mem.DynLib, Mem.Compat;
 
 const
   LLAMA_TAG = 'b11985';
@@ -181,10 +186,10 @@ var
     ANWindows: Int64; ATrain: Boolean; AOutLoss: PDouble): Int32; cdecl;
   llama_model_convert_f32: function(AInp, AOut: PAnsiChar; ANThread: Int32): Int32; cdecl;
   { optional, from ggml: the devices llama.cpp can run on (Mem.Layout) }
-  ggml_backend_dev_count: function: PtrUInt; cdecl;
-  ggml_backend_dev_get: function(AIndex: PtrUInt): Pointer; cdecl;
+  ggml_backend_dev_count: function: NativeUInt; cdecl;
+  ggml_backend_dev_get: function(AIndex: NativeUInt): Pointer; cdecl;
   ggml_backend_dev_type: function(ADev: Pointer): Int32; cdecl;
-  ggml_backend_dev_memory: procedure(ADev: Pointer; AFree, ATotal: PPtrUInt); cdecl;
+  ggml_backend_dev_memory: procedure(ADev: Pointer; AFree, ATotal: PNativeUInt); cdecl;
   ggml_backend_dev_description: function(ADev: Pointer): PAnsiChar; cdecl;
 
 { Loads the llama.cpp libraries from ADir ('' = the system search path).
@@ -225,20 +230,20 @@ function LlamaLibNames: TStringArray;
 begin
   (* ggml first: preloading the dependencies by full path makes the loader
      find them by soname when libllama asks, whatever its RUNPATH says. *)
-  {$if defined(windows)}
+  {$IF DEFINED(MSWINDOWS)}
   Result := ['ggml-base.dll', 'ggml-cpu.dll', 'ggml.dll', 'llama.dll'];
-  {$elseif defined(darwin)}
+  {$ELSEIF DEFINED(DARWIN) OR DEFINED(MACOS)}
   Result := ['libggml-base.dylib', 'libggml-cpu.dylib', 'libggml.dylib', 'libllama.dylib'];
-  {$else}
+  {$ELSE}
   Result := ['libggml-base.so', 'libggml-cpu.so', 'libggml.so', 'libllama.so'];
-  {$endif}
+  {$IFEND}
 end;
 
 (* sizes from the C compiler for llama.h at LLAMA_TAG (x86-64 / arm64):
    a layout drift fails the build, not the first llama_decode *)
-{$if (SizeOf(TLlamaModelParams) <> 80) or (SizeOf(TLlamaContextParams) <> 168) or (SizeOf(TLlamaBatch) <> 56) or (SizeOf(TLlamaChatMessage) <> 16)}
-  {$error Mem.Llama record layout does not match llama.h}
-{$endif}
+{$IF (SizeOf(TLlamaModelParams) <> 80) OR (SizeOf(TLlamaContextParams) <> 168) OR (SizeOf(TLlamaBatch) <> 56) OR (SizeOf(TLlamaChatMessage) <> 16)}
+  {$MESSAGE ERROR 'Mem.Llama record layout does not match llama.h'}
+{$IFEND}
 
 procedure LlamaLoad(const ADir: string);
 var
@@ -247,7 +252,7 @@ var
 
   procedure Bind(var AProc; const ASym: string);
   begin
-    Pointer(AProc) := GetProcedureAddress(LLlama, ASym);
+    Pointer(AProc) := LibSymbol(LLlama, ASym);
     if Pointer(AProc) = nil then
       LMissing := LMissing + ' ' + ASym;
   end;
@@ -259,7 +264,7 @@ var
     Pointer(AProc) := nil;
     for I := High(GHandles) downto 0 do
     begin
-      Pointer(AProc) := GetProcedureAddress(GHandles[I], ASym);
+      Pointer(AProc) := LibSymbol(GHandles[I], ASym);
       if Pointer(AProc) <> nil then
         Exit;
     end;
@@ -271,7 +276,7 @@ begin
   (* FPC unmasks floating-point exceptions; ggml's kernels rely on the C
      default (masked: inf and NaN, no trap), as every C caller has it *)
   SetExceptionMask([exInvalidOp, exDenormalized, exZeroDivide, exOverflow, exUnderflow, exPrecision]);
-  LLlama := NilHandle;
+  LLlama := NilLib;
   for LName in LlamaLibNames do
   begin
     if ADir <> '' then
@@ -279,15 +284,15 @@ begin
     else
       LPath := LName;
     LlamaTrace('loading ' + LPath);
-    H := LoadLibrary(LPath);
-    if H = NilHandle then
+    H := LibLoad(LPath);
+    if H = NilLib then
     begin
       (* the ggml split is a build detail: a static or merged build only
          ships libllama, so only that one is required *)
       if LName <> LlamaLibNames[High(LlamaLibNames)] then
         Continue;
       raise Exception.CreateFmt('cannot load %s (%s); run scripts/llama_setup.sh or set [llama] lib_dir',
-        [LPath, GetLoadErrorStr]);
+        [LPath, LibError]);
     end;
     SetLength(GHandles, Length(GHandles) + 1);
     GHandles[High(GHandles)] := H;
@@ -335,12 +340,12 @@ begin
   if LMissing <> '' then
     raise Exception.Create('llama.cpp library is not ' + LLAMA_TAG + '-compatible, missing:' + LMissing);
   { optional: the training patch }
-  Pointer(llama_adapter_lora_init_new) := GetProcedureAddress(LLlama, 'llama_adapter_lora_init_new');
-  Pointer(llama_adapter_lora_save) := GetProcedureAddress(LLlama, 'llama_adapter_lora_save');
-  Pointer(llama_lora_train_init) := GetProcedureAddress(LLlama, 'llama_lora_train_init');
-  Pointer(llama_lora_train_epoch) := GetProcedureAddress(LLlama, 'llama_lora_train_epoch');
-  Pointer(llama_lora_train_init_adapter) := GetProcedureAddress(LLlama, 'llama_lora_train_init_adapter');
-  Pointer(llama_model_convert_f32) := GetProcedureAddress(LLlama, 'llama_model_convert_f32');
+  @llama_adapter_lora_init_new := LibSymbol(LLlama, 'llama_adapter_lora_init_new');
+  @llama_adapter_lora_save := LibSymbol(LLlama, 'llama_adapter_lora_save');
+  @llama_lora_train_init := LibSymbol(LLlama, 'llama_lora_train_init');
+  @llama_lora_train_epoch := LibSymbol(LLlama, 'llama_lora_train_epoch');
+  @llama_lora_train_init_adapter := LibSymbol(LLlama, 'llama_lora_train_init_adapter');
+  @llama_model_convert_f32 := LibSymbol(LLlama, 'llama_model_convert_f32');
   { optional: the ggml device list, from whichever library exports it (on Windows
     GetProcAddress does not look in a DLL's dependencies) }
   BindAny(ggml_backend_dev_count, 'ggml_backend_dev_count');
@@ -359,9 +364,9 @@ function LlamaGpus(out AGpus: TLlamaGpus): Boolean;
 const
   DEV_GPU = 1;   { GGML_BACKEND_DEVICE_TYPE_GPU: dedicated memory }
 var
-  I: PtrUInt;
+  I: NativeUInt;
   D: Pointer;
-  F, T: PtrUInt;
+  F, T: NativeUInt;
 begin
   AGpus := nil;
   Result := GLoaded and Assigned(ggml_backend_dev_count) and Assigned(ggml_backend_dev_get) and
@@ -397,8 +402,8 @@ begin
     GTrace := Ord(GetEnvironmentVariable('MEMAGENT_DEBUG') = '1');
   if GTrace = 1 then
   begin
-    WriteLn(StdErr, '[llama] ', AMsg);
-    Flush(StdErr);
+    WriteLn(ErrOutput, '[llama] ', AMsg);
+    Flush(ErrOutput);
   end;
 end;
 

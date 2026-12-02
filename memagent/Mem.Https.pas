@@ -1,6 +1,7 @@
 unit Mem.Https;
 
-(* HTTPS downloads for provisioning, built on FPC's fphttpclient but with our
+(* HTTPS downloads for provisioning. Under Delphi: System.Net.HttpClient (see the
+   end of the unit). Under Free Pascal: built on FPC's fphttpclient but with our
    own TLS socket handler, because FPC 3.2.2's stock one falls short in three
    ways that matter when the download is a native library we will load:
 
@@ -17,7 +18,7 @@ unit Mem.Https;
    On Windows, put libssl-3-x64.dll and libcrypto-3-x64.dll next to
    memagent.exe, with cacert.pem for the trusted roots (the installer does). *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
@@ -31,7 +32,41 @@ procedure HttpsGetToFile(const AUrl, ADest: string; AVerbose: Boolean = True);
 implementation
 
 uses
+  {$IFDEF FPC}
   ctypes, sockets, ssockets, sslbase, dynlibs, URIParser, fphttpclient, openssl, fpopenssl;
+  {$ELSE}
+  System.Net.HttpClient, System.Net.URLClient;
+  {$ENDIF}
+
+function NoProxyMatches(const AHost, AList: string): Boolean;
+var
+  LEntries: TStringList;
+  LEntry, LHost: string;
+begin
+  { NO_PROXY entries: '*', an exact host, or a domain suffix ('.corp' or
+    'corp' both match 'x.corp'); CIDR ranges are not interpreted }
+  Result := False;
+  LHost := LowerCase(AHost);
+  LEntries := TStringList.Create;
+  try
+    LEntries.CommaText := StringReplace(AList, ' ', '', [rfReplaceAll]);
+    for LEntry in LEntries do
+    begin
+      if LEntry = '' then
+        Continue;
+      if (LEntry = '*') or (LowerCase(LEntry) = LHost) then
+        Exit(True);
+      if (LEntry[1] = '.') and (Copy(LHost, Length(LHost) - Length(LEntry) + 1, MaxInt) = LowerCase(LEntry)) then
+        Exit(True);
+      if (LEntry[1] <> '.') and (Copy(LHost, Length(LHost) - Length(LEntry), MaxInt) = '.' + LowerCase(LEntry)) then
+        Exit(True);
+    end;
+  finally
+    LEntries.Free;
+  end;
+end;
+
+{$IFDEF FPC}
 
 type
   TSslSet1Host = function(ssl: PSSL; hostname: PAnsiChar): cint; cdecl;
@@ -111,11 +146,11 @@ begin
   if not InitSSLInterface then
     raise EInOutError.Create('OpenSSL is not available (need libssl 1.1 or 3; on Windows ' +
       'libssl-3-x64.dll + libcrypto-3-x64.dll next to the executable)');
-  Pointer(GSslSet1Host) := GetProcedureAddress(SSLLibHandle, 'SSL_set1_host');
-  Pointer(GCtxDefaultPaths) := GetProcedureAddress(SSLLibHandle, 'SSL_CTX_set_default_verify_paths');
-  Pointer(GCtxLoadVerify) := GetProcedureAddress(SSLLibHandle, 'SSL_CTX_load_verify_locations');
-  Pointer(GErrString) := GetProcedureAddress(SSLUtilHandle, 'ERR_error_string_n');
-  if (GSslSet1Host = nil) or (GCtxDefaultPaths = nil) then
+  @GSslSet1Host := GetProcedureAddress(SSLLibHandle, 'SSL_set1_host');
+  @GCtxDefaultPaths := GetProcedureAddress(SSLLibHandle, 'SSL_CTX_set_default_verify_paths');
+  @GCtxLoadVerify := GetProcedureAddress(SSLLibHandle, 'SSL_CTX_load_verify_locations');
+  @GErrString := GetProcedureAddress(SSLUtilHandle, 'ERR_error_string_n');
+  if not Assigned(GSslSet1Host) or not Assigned(GCtxDefaultPaths) then
     raise EInOutError.Create('OpenSSL is too old for hostname verification (need 1.1.0 or newer)');
   GSslReady := True;
 end;
@@ -126,7 +161,7 @@ var
   LErr: culong;
 begin
   LErr := ErrGetError;
-  if (LErr = 0) or (GErrString = nil) then
+  if (LErr = 0) or not Assigned(GErrString) then
     Exit('');
   GErrString(LErr, @LBuf[0], SizeOf(LBuf));
   Result := string(PAnsiChar(@LBuf[0]));
@@ -188,7 +223,7 @@ begin
   (* Windows has no OpenSSL CA store: a release ships cacert.pem (Mozilla's
      roots, from curl.se) next to the executable *)
   LBundle := AnsiString(ExtractFilePath(ParamStr(0)) + 'cacert.pem');
-  if FileExists(LBundle) and (GCtxLoadVerify <> nil) and
+  if FileExists(LBundle) and Assigned(GCtxLoadVerify) and
      (GCtxLoadVerify(FCtx.CTX, PAnsiChar(LBundle), nil) <> 1) then
     Fail('could not load ' + LBundle);
   FCtx.SetVerify(SSL_VERIFY_PEER, nil);
@@ -252,7 +287,7 @@ begin
   FClient := TFPHTTPClient.Create(nil);
   FClient.AllowRedirect := False;   { followed in Get, so each hop gets a handler for its host }
   FClient.AddHeader('User-Agent', 'memagent/1.0');
-  FClient.OnGetSocketHandler := @GetHandler;
+  FClient.OnGetSocketHandler := GetHandler;
   LProxy := GetEnvironmentVariable('HTTPS_PROXY');
   if LProxy = '' then
     LProxy := GetEnvironmentVariable('https_proxy');
@@ -262,34 +297,6 @@ begin
   FNoProxy := GetEnvironmentVariable('NO_PROXY');
   if FNoProxy = '' then
     FNoProxy := GetEnvironmentVariable('no_proxy');
-end;
-
-function NoProxyMatches(const AHost, AList: string): Boolean;
-var
-  LEntries: TStringList;
-  LEntry, LHost: string;
-begin
-  { NO_PROXY entries: '*', an exact host, or a domain suffix ('.corp' or
-    'corp' both match 'x.corp'); CIDR ranges are not interpreted }
-  Result := False;
-  LHost := LowerCase(AHost);
-  LEntries := TStringList.Create;
-  try
-    LEntries.CommaText := StringReplace(AList, ' ', '', [rfReplaceAll]);
-    for LEntry in LEntries do
-    begin
-      if LEntry = '' then
-        Continue;
-      if (LEntry = '*') or (LowerCase(LEntry) = LHost) then
-        Exit(True);
-      if (LEntry[1] = '.') and (Copy(LHost, Length(LHost) - Length(LEntry) + 1, MaxInt) = LowerCase(LEntry)) then
-        Exit(True);
-      if (LEntry[1] <> '.') and (Copy(LHost, Length(LHost) - Length(LEntry), MaxInt) = '.' + LowerCase(LEntry)) then
-        Exit(True);
-    end;
-  finally
-    LEntries.Free;
-  end;
 end;
 
 procedure TDownloader.PickRoute(const AHost: string);
@@ -340,7 +347,7 @@ begin
     if LLocation = '' then
       raise EHTTPClient.CreateFmt('redirect without Location from %s', [LUrl]);
     if AVerbose then
-      WriteLn(StdErr, '[download]   -> ', Copy(LLocation, 1, 100));
+      WriteLn(ErrOutput, '[download]   -> ', Copy(LLocation, 1, 100));
     if not ResolveRelativeURI(LUrl, LLocation, LNext) then
       raise EHTTPClient.CreateFmt('bad redirect %s', [LLocation]);
     LUrl := LNext;
@@ -358,7 +365,7 @@ var
   LTry: Integer;
 begin
   if AVerbose then
-    WriteLn(StdErr, '[download] ', AUrl);
+    WriteLn(ErrOutput, '[download] ', AUrl);
   ForceDirectories(ExtractFileDir(ADest));
   LPart := ADest + '.part';
   { a network error (DNS, connection reset) is often gone a few seconds later:
@@ -381,7 +388,7 @@ begin
           DeleteFile(LPart);
           if LTry = ATTEMPTS then
             raise;
-          WriteLn(StdErr, '[download] ', E.Message, '; retrying');
+          WriteLn(ErrOutput, '[download] ', E.Message, '; retrying');
           Sleep(2000 * LTry);
         end;
         on Exception do
@@ -399,5 +406,89 @@ begin
   if not RenameFile(LPart, ADest) then
     raise EInOutError.CreateFmt('could not move %s into place', [LPart]);
 end;
+
+{$ELSE}
+
+(* Delphi: System.Net.HttpClient, on the operating system's own TLS (WinHTTP on
+   Windows, libcurl on Linux, NSURLSession on macOS), which verifies the certificate
+   chain and the host name. Redirects are followed by the client, and only to HTTPS. *)
+
+procedure HttpsGetToFile(const AUrl, ADest: string; AVerbose: Boolean);
+const
+  ATTEMPTS = 3;
+var
+  LClient: THTTPClient;
+  LResp: IHTTPResponse;
+  LPart, LProxy, LNoProxy, LHost: string;
+  LStream: TFileStream;
+  LTry: Integer;
+  LUri: TURI;
+begin
+  if not SameText(Copy(AUrl, 1, 8), 'https://') then
+    raise EInOutError.CreateFmt('refusing plain HTTP for a download: %s', [AUrl]);
+  if AVerbose then
+    WriteLn(ErrOutput, '[download] ', AUrl);
+  ForceDirectories(ExtractFileDir(ADest));
+  LPart := ADest + '.part';
+  LProxy := GetEnvironmentVariable('HTTPS_PROXY');
+  if LProxy = '' then
+    LProxy := GetEnvironmentVariable('https_proxy');
+  LNoProxy := GetEnvironmentVariable('NO_PROXY');
+  if LNoProxy = '' then
+    LNoProxy := GetEnvironmentVariable('no_proxy');
+  LUri := TURI.Create(AUrl);
+  LHost := LUri.Host;
+  { a network error (DNS, connection reset) is often gone a few seconds later:
+    retry it, after 2 s then 4 s; an HTTP error status is not retried }
+  for LTry := 1 to ATTEMPTS do
+  begin
+    LClient := THTTPClient.Create;
+    try
+      LClient.UserAgent := 'memagent/1.0';
+      LClient.HandleRedirects := True;
+      LClient.MaxRedirects := 10;
+      {$IF CompilerVersion >= 34}
+      LClient.SecureProtocols := [THTTPSecureProtocol.TLS12, THTTPSecureProtocol.TLS13];
+      {$IFEND}
+      if (LProxy <> '') and not NoProxyMatches(LHost, LNoProxy) then
+        LClient.ProxySettings := TProxySettings.Create(LProxy);
+      try
+        LStream := TFileStream.Create(LPart, fmCreate);
+        try
+          LResp := LClient.Get(AUrl, LStream);
+        finally
+          LStream.Free;
+        end;
+        if LResp.StatusCode <> 200 then
+          raise EInOutError.CreateFmt('HTTP %d %s for %s', [LResp.StatusCode, LResp.StatusText, AUrl]);
+        if not SameText(Copy(LResp.URL.ToString, 1, 8), 'https://') then
+          raise EInOutError.CreateFmt('%s redirected to plain HTTP', [AUrl]);
+        Break;
+      except
+        on E: ENetHTTPClientException do
+        begin
+          DeleteFile(LPart);
+          if LTry = ATTEMPTS then
+            raise;
+          WriteLn(ErrOutput, '[download] ', E.Message, '; retrying');
+          Sleep(2000 * LTry);
+        end;
+        on Exception do
+        begin
+          DeleteFile(LPart);
+          raise;
+        end;
+      end;
+    finally
+      LClient.Free;
+    end;
+  end;
+  if FileExists(ADest) then
+    DeleteFile(ADest);
+  if not RenameFile(LPart, ADest) then
+    raise EInOutError.CreateFmt('could not move %s into place', [LPart]);
+end;
+
+{$ENDIF}
 
 end.

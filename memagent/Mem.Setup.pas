@@ -13,7 +13,7 @@ unit Mem.Setup;
      trainer/requirements.txt; without it the agent still chats with
      short-term memory and says once that it will not consolidate. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
@@ -50,7 +50,7 @@ begin
     Result := True;
   except
     on E: Exception do
-      WriteLn(StdErr, '[setup] model download failed: ', E.Message);
+      WriteLn(ErrOutput, '[setup] model download failed: ', E.Message);
   end;
 end;
 
@@ -81,7 +81,7 @@ begin
     CloseFile(F);
   end
   else
-    WriteLn(StdErr, '[setup] retrieval models unavailable; using the built-in lexical embedder');
+    WriteLn(ErrOutput, '[setup] retrieval models unavailable; using the built-in lexical embedder');
 end;
 
 function CreateEngine(ACfg: TMemConfig): TEngine;

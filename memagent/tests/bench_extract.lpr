@@ -10,11 +10,11 @@ program bench_extract;
    A fact counts when some extracted fact's value contains the expected
    value (case-insensitive). -v lists the misses and what was extracted. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, StrUtils, fpjson, jsonparser, Mem.Extract;
+  SysUtils, Classes, StrUtils, Mem.Json, Mem.Extract, Mem.Text;
 
 function LoadJson(const APath: string): TJSONObject;
 var
@@ -22,7 +22,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;

@@ -18,11 +18,11 @@ program merge_judge;
    scores every combination and threshold. --reuse takes p from an earlier run on the same
    cases, by id, instead of asking the judge: a change to the rules is re-scored in seconds. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, DateUtils, fpjson, jsonparser, Mem.Config, Mem.Retrieval, Mem.Guard, Mem.Decide;
+  Mem.Utf8, SysUtils, Classes, DateUtils, Mem.Json, Mem.Config, Mem.Retrieval, Mem.Guard, Mem.Decide, Mem.Text;
 
 function LoadJson(const APath: string): TJSONData;
 var
@@ -30,7 +30,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text);
   finally
     L.Free;
@@ -67,7 +67,7 @@ begin
     raise Exception.Create('the merge rules need the onnx embedder and the reranker (memagent --provision)');
   if ReusePath <> '' then
   begin
-    Reused.LoadFromFile(ReusePath);
+    LoadLines(Reused, ReusePath);
     for K := Reused.Count - 1 downto 0 do
       if Trim(Reused[K]) = '' then
         Reused.Delete(K);
@@ -110,7 +110,7 @@ begin
       [C.Get('id', 0), C.Get('replaces', 0), StringToJSONString(C.Get('category', '')), Cos,
        BoolToStr(Distinct, 'true', 'false'), BoolToStr(Syn, 'true', 'false'), Rr, BoolToStr(Rules, 'true', 'false'), P,
        MilliSecondsBetween(Now, Start)]));
-    Out_.SaveToFile(ParamStr(ParamCount));
+    SaveLines(Out_, ParamStr(ParamCount));
     WriteLn(Format('%d/%d label=%d rules=%s p=%.3f  %s -> %s', [I + 1, Cases.Count, C.Get('replaces', 0),
       BoolToStr(Rules, 'merge', 'keep'), P, O.Get('text', ''), N.Get('text', '')]));
   end;

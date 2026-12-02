@@ -32,18 +32,18 @@ unit Mem.Train;
    model, made once next to it: on the CPU the backward pass through f16
    weights is 6x slower. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, Classes, Math, DateUtils, fpjson, jsonparser, Mem.Config, Mem.Consolidate;
+  SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Config, Mem.Consolidate;
 
 type
   TLlamaTrainThread = class(TTrainJob)
   private
     FLog: TFileStream;
-    FRng: QWord;
+    FRng: UInt64;
     FMaxSeq: Integer;
     procedure Log(const AMsg: string);
     function Rand(AN: Integer): Integer;
@@ -78,7 +78,7 @@ function IsAbstain(const AAnswer: string): Boolean;
 implementation
 
 uses
-  StrUtils, Mem.Db, Mem.Llama, Mem.LlamaChat, Mem.Extract, Mem.Examples;
+  StrUtils, Mem.Db, Mem.Llama, Mem.LlamaChat, Mem.Extract, Mem.Examples, Mem.Text;
 
 const
   WINDOW_UNIT = 256;     { llama.cpp pads a context to a multiple of 256 }
@@ -114,7 +114,7 @@ begin
   for I := 1 to Length(S) do
   begin
     C := LowerCase(S[I]);
-    if C in ['a'..'z', '0'..'9'] then
+    if CharIn(C, ['a'..'z', '0'..'9']) then
     begin
       if LSpace and (Result <> '') then
         Result := Result + ' ';
@@ -150,12 +150,9 @@ end;
 { TLlamaTrainThread }
 
 procedure TLlamaTrainThread.Log(const AMsg: string);
-var
-  L: string;
 begin
-  L := AMsg + LineEnding;
   if FLog <> nil then
-    FLog.WriteBuffer(L[1], Length(L));
+    WriteUtf8(FLog, AMsg + sLineBreak);
 end;
 
 function TLlamaTrainThread.Rand(AN: Integer): Integer;
@@ -164,7 +161,7 @@ begin
   FRng := FRng xor (FRng shr 12);
   FRng := FRng xor (FRng shl 25);
   FRng := FRng xor (FRng shr 27);
-  Result := Integer(((FRng * QWord(2685821657736338717)) shr 33) mod QWord(AN));
+  Result := Integer(((FRng * UInt64(2685821657736338717)) shr 33) mod UInt64(AN));
 end;
 
 procedure TLlamaTrainThread.Finish(ACode: Integer; ASummary: TJSONObject);
@@ -187,7 +184,7 @@ begin
   else
     FLog := TFileStream.Create(LName, fmCreate);
   FLog.Seek(0, soEnd);
-  FRng := QWord(1234) * 2654435761 + 1;
+  FRng := UInt64(1234) * 2654435761 + 1;
   try
     try
       LlamaMaskFpu;   { per thread: ggml needs masked FP exceptions }
@@ -256,7 +253,7 @@ var
   begin
     LSys := LPriors;
     if AMemory <> '' then
-      LSys := LSys + IfThen(LSys = '', '', LineEnding + LineEnding) + 'Relevant memory:' + LineEnding +
+      LSys := LSys + IfThen(LSys = '', '', sLineBreak + sLineBreak) + 'Relevant memory:' + sLineBreak +
         TrimRight(AMemory);
     if LSys <> '' then
       Result := ChatMessages(['system', LSys, 'user', AQuestion])
@@ -503,7 +500,7 @@ begin
   begin
     Log('[consolidate] making the f32 training copy ' + F32);
     LTmp := F32 + '.tmp';
-    if llama_model_convert_f32(PAnsiChar(FCfg.GgufModel), PAnsiChar(LTmp), LThreads) <> 0 then
+    if llama_model_convert_f32(PAnsiChar(ToUtf8(FCfg.GgufModel)), PAnsiChar(ToUtf8(LTmp)), LThreads) <> 0 then
       raise ELlama.Create('could not convert ' + FCfg.GgufModel + ' to f32');
     if FileExists(F32) then
       DeleteFile(F32);
@@ -532,7 +529,7 @@ begin
     if LFast then
     begin
       LTmp := IncludeTrailingPathDelimiter(FDeepPath) + 'adapter.gguf';
-      LDeep := llama_adapter_lora_init(LModel, PAnsiChar(LTmp));
+      LDeep := llama_adapter_lora_init(LModel, PAnsiChar(ToUtf8(LTmp)));
       if LDeep = nil then
         raise ELlama.Create('could not load the deep adapter ' + LTmp);
       SetLength(LBase, 1);
@@ -597,7 +594,7 @@ begin
       else
         LPerFact := Max(2, FCfg.TrainParaphrases div 3);
       if FCfg.TrainExamples = 'varied' then
-        LQAs := VariedExamples(LFacts, I, LPerFact, @Rand)
+        LQAs := VariedExamples(LFacts, I, LPerFact, Rand)
       else
         LQAs := TemplateExamples(LFacts[I], LPerFact);
       for J := 0 to High(LQAs) do
@@ -637,7 +634,7 @@ begin
     Phase('examples');
     { 3. a fresh LoRA, trained }
     LAdapter := llama_adapter_lora_init_new(LModel, FCfg.LoraRank, FCfg.LoraAlpha,
-      PAnsiChar(FCfg.LoraTargets), 1234);
+      PAnsiChar(ToUtf8(FCfg.LoraTargets)), 1234);
     if LAdapter = nil then
       raise ELlama.Create('could not create the LoRA (targets ' + FCfg.LoraTargets + ')');
     CP := llama_context_default_params();
@@ -763,7 +760,7 @@ begin
     LId := StrUtils.IfThen(LFast, 'fast-', 'mem-') + FormatDateTime('yyyymmdd"T"hhnnss', Now);
     LDir := IncludeTrailingPathDelimiter(FCfg.AdapterDir) + LId;
     ForceDirectories(LDir);
-    if llama_adapter_lora_save(LAdapter, PAnsiChar(IncludeTrailingPathDelimiter(LDir) + 'adapter.gguf')) <> 0 then
+    if llama_adapter_lora_save(LAdapter, PAnsiChar(ToUtf8(IncludeTrailingPathDelimiter(LDir) + 'adapter.gguf'))) <> 0 then
       raise ELlama.Create('could not write the adapter to ' + LDir);
     LManifest := TJSONObject(LMetrics.Clone);
     LManifest.Add('id', LId);
@@ -777,7 +774,7 @@ begin
     LSL := TStringList.Create;
     try
       LSL.Text := LManifest.FormatJSON;
-      LSL.SaveToFile(IncludeTrailingPathDelimiter(LDir) + 'manifest.json');
+      SaveLines(LSL, IncludeTrailingPathDelimiter(LDir) + 'manifest.json');
       LReady := TJSONObject.Create(['id', LId, 'path', LDir]);
       try
         LSL.Text := LReady.AsJSON;
@@ -785,7 +782,7 @@ begin
         LReady.Free;
       end;
       LTmp := IncludeTrailingPathDelimiter(FCfg.AdapterDir) + 'ready.json';
-      LSL.SaveToFile(LTmp + '.tmp');
+      SaveLines(LSL, LTmp + '.tmp');
       if FileExists(LTmp) then
         DeleteFile(LTmp);
       RenameFile(LTmp + '.tmp', LTmp);

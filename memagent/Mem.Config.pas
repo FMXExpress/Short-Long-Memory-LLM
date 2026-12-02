@@ -4,12 +4,12 @@ unit Mem.Config;
    The profile is the only thing that changes between the tiny CPU model
    used for development and a large model on rented GPUs. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, Classes, StrUtils, IniFiles, fpjson, jsonparser;
+  SysUtils, Classes, StrUtils, IniFiles, Mem.Json;
 
 type
   TMemConfig = class
@@ -162,6 +162,10 @@ function GpuEnv(AGpu: Integer): string;
 function DeviceName(AGpu: Integer): string;
 
 implementation
+
+
+uses
+  Mem.Text;
 
 function DeviceName(AGpu: Integer): string;
 begin
@@ -482,7 +486,7 @@ begin
     Exit;
   L := TStringList.Create;
   try
-    L.LoadFromFile(PriorsFile);
+    LoadLines(L, PriorsFile);
     Result := Trim(L.Text);
   finally
     L.Free;

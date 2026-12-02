@@ -5,7 +5,7 @@ program priors_test;
    - restating confirms, negating contradicts, unrelated stays apart
    - each message counts once; contradiction deprecates, confirmation restores *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

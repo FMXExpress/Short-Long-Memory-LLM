@@ -28,7 +28,7 @@ unit Mem.Examples;
    Built from the fact's text, subject and value with rules, so it works for
    a 135M model that cannot write its own paraphrases. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
@@ -59,6 +59,10 @@ function VariedExamples(const AFacts: TFacts; AIndex, AN: Integer; ARand: TRandF
 
 implementation
 
+
+uses
+  Mem.Text, Mem.Compat;
+
 function QA(const AQ, AA: string): TQA;
 begin
   Result.Q := AQ;
@@ -81,7 +85,7 @@ end;
 function Sentence(const S: string): string;
 begin
   Result := Trim(S);
-  if (Result <> '') and not (Result[Length(Result)] in ['.', '!', '?']) then
+  if (Result <> '') and not (CharIn(Result[Length(Result)], ['.', '!', '?'])) then
     Result := Result + '.';
 end;
 
@@ -171,7 +175,7 @@ var
     end;
     Result := '';
     for J := 0 to High(L) do
-      Result := Result + '- ' + L[J] + LineEnding;
+      Result := Result + '- ' + L[J] + sLineBreak;
   end;
 
 begin

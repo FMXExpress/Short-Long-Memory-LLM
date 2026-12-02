@@ -15,7 +15,7 @@ unit Mem.Embed.Onnx;
   (If a model instead emits an already-pooled [1, hidden] vector, that is used
   directly.) The pooled vector is L2-normalized by default. }
 
-{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}
+{$I memagent.inc}
 
 interface
 

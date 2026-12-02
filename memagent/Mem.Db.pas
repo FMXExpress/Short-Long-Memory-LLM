@@ -1,18 +1,22 @@
 unit Mem.Db;
 
-(* Minimal SQLite wrapper over the C API (sqlite3dyn). Statements run in
+(* Minimal SQLite wrapper over the C API, loaded at run time (the system's
+   libsqlite3, or sqlite3.dll next to the executable). Statements run in
    autocommit mode, so the Python trainer can read facts at any moment
-   without waiting on a transaction memagent forgot to close. *)
+   without waiting on a transaction memagent forgot to close. Text crosses the
+   C API as UTF-8 (Mem.Text), so it works the same under Free Pascal and Delphi. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, ctypes, sqlite3dyn;
+  SysUtils, Mem.DynLib, Mem.Text;
 
 type
   ESqlite = class(Exception);
+  psqlite3 = Pointer;
+  psqlite3_stmt = Pointer;
 
   TSqlStmt = class
   private
@@ -48,32 +52,109 @@ type
 implementation
 
 const
-  LibNames: array[0..2] of string = ('libsqlite3.so.0', 'libsqlite3.so', 'sqlite3.dll');
+  SQLITE_OK = 0;
+  SQLITE_ROW = 100;
+  SQLITE_DONE = 101;
+  SQLITE_TRANSIENT = Pointer(-1);
+  {$IF DEFINED(MSWINDOWS)}
+  LibNames: array[0..0] of string = ('sqlite3.dll');
+  {$ELSEIF DEFINED(DARWIN) OR DEFINED(MACOS)}
+  LibNames: array[0..0] of string = ('libsqlite3.dylib');
+  {$ELSE}
+  LibNames: array[0..1] of string = ('libsqlite3.so.0', 'libsqlite3.so');
+  {$IFEND}
+
+type
+  TSqliteCallback = function(AData: Pointer; ACols: cint; AValues, ANames: PPAnsiChar): cint; cdecl;
 
 var
-  GLoaded: Boolean = False;
+  sqlite3_open: function(AFileName: PAnsiChar; out ADb: psqlite3): cint; cdecl;
+  sqlite3_close: function(ADb: psqlite3): cint; cdecl;
+  sqlite3_errmsg: function(ADb: psqlite3): PAnsiChar; cdecl;
+  sqlite3_busy_timeout: function(ADb: psqlite3; AMs: cint): cint; cdecl;
+  sqlite3_exec: function(ADb: psqlite3; ASql: PAnsiChar; ACallback: TSqliteCallback; AData: Pointer;
+    AErrMsg: PPAnsiChar): cint; cdecl;
+  sqlite3_free: procedure(P: Pointer); cdecl;
+  sqlite3_prepare_v2: function(ADb: psqlite3; ASql: PAnsiChar; ABytes: cint; out AStmt: psqlite3_stmt;
+    ATail: PPAnsiChar): cint; cdecl;
+  sqlite3_finalize: function(AStmt: psqlite3_stmt): cint; cdecl;
+  sqlite3_step: function(AStmt: psqlite3_stmt): cint; cdecl;
+  sqlite3_bind_int64: function(AStmt: psqlite3_stmt; AIndex: cint; AValue: Int64): cint; cdecl;
+  sqlite3_bind_double: function(AStmt: psqlite3_stmt; AIndex: cint; AValue: Double): cint; cdecl;
+  sqlite3_bind_null: function(AStmt: psqlite3_stmt; AIndex: cint): cint; cdecl;
+  sqlite3_bind_text: function(AStmt: psqlite3_stmt; AIndex: cint; AText: PAnsiChar; ABytes: cint;
+    ADestructor: Pointer): cint; cdecl;
+  sqlite3_bind_blob: function(AStmt: psqlite3_stmt; AIndex: cint; AData: Pointer; ABytes: cint;
+    ADestructor: Pointer): cint; cdecl;
+  sqlite3_column_int64: function(AStmt: psqlite3_stmt; ACol: cint): Int64; cdecl;
+  sqlite3_column_double: function(AStmt: psqlite3_stmt; ACol: cint): Double; cdecl;
+  sqlite3_column_text: function(AStmt: psqlite3_stmt; ACol: cint): PAnsiChar; cdecl;
+  sqlite3_column_blob: function(AStmt: psqlite3_stmt; ACol: cint): Pointer; cdecl;
+  sqlite3_column_bytes: function(AStmt: psqlite3_stmt; ACol: cint): cint; cdecl;
+  sqlite3_last_insert_rowid: function(ADb: psqlite3): Int64; cdecl;
+
+  GLib: TLibHandle = NilLib;
 
 procedure EnsureLib;
 var
-  LName: string;
+  LName, LTried, LMissing: string;
+
+  procedure Bind(var AProc; const ASym: string);
+  begin
+    Pointer(AProc) := LibSymbol(GLib, ASym);
+    if Pointer(AProc) = nil then
+      LMissing := LMissing + ' ' + ASym;
+  end;
+
 begin
-  if GLoaded then
+  if GLib <> NilLib then
     Exit;
+  LTried := '';
   for LName in LibNames do
-    try
-      InitializeSqlite(UnicodeString(LName));
-      GLoaded := True;
-      Exit;
-    except
-      on Exception do ;
-    end;
-  raise ESqlite.Create('could not load the SQLite library (tried libsqlite3.so.0, libsqlite3.so, sqlite3.dll)');
+  begin
+    { next to the executable first (Windows ships sqlite3.dll there), then the system }
+    GLib := LibLoad(ExtractFilePath(ParamStr(0)) + LName);
+    if GLib = NilLib then
+      GLib := LibLoad(LName);
+    if GLib <> NilLib then
+      Break;
+    LTried := LTried + ' ' + LName;
+  end;
+  if GLib = NilLib then
+    raise ESqlite.Create('could not load the SQLite library (tried' + LTried + '): ' + LibError);
+  LMissing := '';
+  Bind(sqlite3_open, 'sqlite3_open');
+  Bind(sqlite3_close, 'sqlite3_close');
+  Bind(sqlite3_errmsg, 'sqlite3_errmsg');
+  Bind(sqlite3_busy_timeout, 'sqlite3_busy_timeout');
+  Bind(sqlite3_exec, 'sqlite3_exec');
+  Bind(sqlite3_free, 'sqlite3_free');
+  Bind(sqlite3_prepare_v2, 'sqlite3_prepare_v2');
+  Bind(sqlite3_finalize, 'sqlite3_finalize');
+  Bind(sqlite3_step, 'sqlite3_step');
+  Bind(sqlite3_bind_int64, 'sqlite3_bind_int64');
+  Bind(sqlite3_bind_double, 'sqlite3_bind_double');
+  Bind(sqlite3_bind_null, 'sqlite3_bind_null');
+  Bind(sqlite3_bind_text, 'sqlite3_bind_text');
+  Bind(sqlite3_bind_blob, 'sqlite3_bind_blob');
+  Bind(sqlite3_column_int64, 'sqlite3_column_int64');
+  Bind(sqlite3_column_double, 'sqlite3_column_double');
+  Bind(sqlite3_column_text, 'sqlite3_column_text');
+  Bind(sqlite3_column_blob, 'sqlite3_column_blob');
+  Bind(sqlite3_column_bytes, 'sqlite3_column_bytes');
+  Bind(sqlite3_last_insert_rowid, 'sqlite3_last_insert_rowid');
+  if LMissing <> '' then
+  begin
+    LibFree(GLib);
+    GLib := NilLib;
+    raise ESqlite.Create('the SQLite library lacks' + LMissing);
+  end;
 end;
 
 procedure Check(ADb: psqlite3; ARc: cint; const AWhat: string);
 begin
   if not (ARc in [SQLITE_OK, SQLITE_ROW, SQLITE_DONE]) then
-    raise ESqlite.CreateFmt('%s: %s (%d)', [AWhat, string(sqlite3_errmsg(ADb)), ARc]);
+    raise ESqlite.CreateFmt('%s: %s (%d)', [AWhat, FromUtf8(sqlite3_errmsg(ADb)), ARc]);
 end;
 
 { TSqlStmt }
@@ -81,10 +162,10 @@ end;
 constructor TSqlStmt.Create(ADb: psqlite3; const ASql: string; const AArgs: array of const);
 var
   I: Integer;
-  S: string;
+  S: UTF8String;
 begin
   FDb := ADb;
-  Check(FDb, sqlite3_prepare_v2(FDb, PChar(ASql), -1, @FStmt, nil), 'prepare "' + ASql + '"');
+  Check(FDb, sqlite3_prepare_v2(FDb, PAnsiChar(ToUtf8(ASql)), -1, FStmt, nil), 'prepare "' + ASql + '"');
   for I := 0 to High(AArgs) do
     case AArgs[I].VType of
       vtInteger: sqlite3_bind_int64(FStmt, I + 1, AArgs[I].VInteger);
@@ -95,14 +176,15 @@ begin
     else
       begin
         case AArgs[I].VType of
-          vtAnsiString: S := AnsiString(AArgs[I].VAnsiString);
+          vtAnsiString: S := ToUtf8(string(AnsiString(AArgs[I].VAnsiString)));
           vtUnicodeString: S := UTF8Encode(UnicodeString(AArgs[I].VUnicodeString));
-          vtString: S := AArgs[I].VString^;
-          vtChar: S := AArgs[I].VChar;
+          vtString: S := ToUtf8(string(AArgs[I].VString^));
+          vtChar: S := ToUtf8(string(AArgs[I].VChar));
+          vtWideChar: S := UTF8Encode(UnicodeString(AArgs[I].VWideChar));
         else
           raise ESqlite.CreateFmt('unsupported bind type %d', [AArgs[I].VType]);
         end;
-        sqlite3_bind_text(FStmt, I + 1, PChar(S), Length(S), sqlite3_destructor_type(SQLITE_TRANSIENT));
+        sqlite3_bind_text(FStmt, I + 1, PAnsiChar(S), Length(S), SQLITE_TRANSIENT);
       end;
     end;
 end;
@@ -130,13 +212,13 @@ end;
 
 function TSqlStmt.Str(ACol: Integer): string;
 var
-  P: PChar;
+  P: PAnsiChar;
 begin
-  P := PChar(sqlite3_column_text(FStmt, ACol));
+  P := sqlite3_column_text(FStmt, ACol);
   if P = nil then
     Result := ''
   else
-    SetString(Result, P, sqlite3_column_bytes(FStmt, ACol));
+    Result := FromUtf8(P, sqlite3_column_bytes(FStmt, ACol));
 end;
 
 function TSqlStmt.Float(ACol: Integer): Double;
@@ -159,7 +241,7 @@ begin
   if Length(AData) = 0 then
     sqlite3_bind_null(FStmt, AIndex)
   else
-    sqlite3_bind_blob(FStmt, AIndex, @AData[0], Length(AData), sqlite3_destructor_type(SQLITE_TRANSIENT));
+    sqlite3_bind_blob(FStmt, AIndex, @AData[0], Length(AData), SQLITE_TRANSIENT);
 end;
 
 { TSqlDb }
@@ -167,7 +249,7 @@ end;
 constructor TSqlDb.Create(const APath: string);
 begin
   EnsureLib;
-  Check(nil, sqlite3_open(PChar(APath), @FDb), 'open ' + APath);
+  Check(nil, sqlite3_open(PAnsiChar(ToUtf8(APath)), FDb), 'open ' + APath);
   sqlite3_busy_timeout(FDb, 5000);
   ExecScript('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
 end;
@@ -208,11 +290,16 @@ end;
 
 procedure TSqlDb.ExecScript(const ASql: string);
 var
-  LErr: PChar;
+  LErr: PAnsiChar;
+  LMsg: string;
 begin
   LErr := nil;
-  if sqlite3_exec(FDb, PChar(ASql), nil, nil, @LErr) <> SQLITE_OK then
-    raise ESqlite.Create('exec: ' + string(LErr));
+  if sqlite3_exec(FDb, PAnsiChar(ToUtf8(ASql)), nil, nil, @LErr) <> SQLITE_OK then
+  begin
+    LMsg := FromUtf8(LErr);
+    sqlite3_free(LErr);
+    raise ESqlite.Create('exec: ' + LMsg);
+  end;
 end;
 
 function TSqlDb.Query(const ASql: string; const AArgs: array of const): TSqlStmt;

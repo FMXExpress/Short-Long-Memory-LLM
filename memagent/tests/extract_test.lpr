@@ -3,10 +3,10 @@ program extract_test;
 (* Mem.Extract must match trainer/memlib.py: every case in extract_cases.json
    (dumped by gen_extract_cases.py) gives the same facts and has_statement. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
-  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, fpjson, jsonparser, Mem.Utf8, Mem.Extract;
+  {$ifdef unix}cwstring,{$endif} SysUtils, Classes, Mem.Json, Mem.Utf8, Mem.Extract;
 
 var
   GFail, GCount: Integer;

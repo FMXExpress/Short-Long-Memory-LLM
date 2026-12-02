@@ -9,11 +9,11 @@ program bench_guard;
    confabulation (unknown questions) are reported before and after, plus how
    many correct answers the guard wrongly blocked. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, fpjson, jsonparser, Mem.Store, Mem.Retrieval, Mem.Guard;
+  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard, Mem.Text;
 
 function LoadJson(const APath: string): TJSONObject;
 var
@@ -21,7 +21,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;
@@ -34,7 +34,7 @@ var
 begin
   Result := ' ' + LowerCase(S) + ' ';
   for I := 1 to Length(Result) do
-    if not (Result[I] in ['a'..'z', '0'..'9', #128..#255]) then
+    if not (CharIn(Result[I], ['a'..'z', '0'..'9', #128..#255])) then
       Result[I] := ' ';
   while Pos('  ', Result) > 0 do
     Result := StringReplace(Result, '  ', ' ', [rfReplaceAll]);

@@ -2,7 +2,7 @@ program dates_test;
 
 (* Mem.Dates on fixed cases: dates_test exits 1 on the first mismatch. *)
 
-{$mode objfpc}{$H+}
+{$I ../memagent.inc}
 
 uses
   SysUtils, Mem.Dates;
@@ -17,7 +17,7 @@ begin
   Got := ResolveMessageDates(AIn, EncodeDate(2026, 11, 8));
   if Got <> AWant then
   begin
-    WriteLn('FAIL ', AIn, LineEnding, '  got  ', Got, LineEnding, '  want ', AWant);
+    WriteLn('FAIL ', AIn, sLineBreak, '  got  ', Got, sLineBreak, '  want ', AWant);
     Inc(Fails);
   end;
 end;

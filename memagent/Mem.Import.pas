@@ -28,14 +28,14 @@ unit Mem.Import;
    passwords, and memory would otherwise learn them (Redact).
 
    The ChatGPT, Claude Code, Pi and OpenCode readers follow PasClaw's
-   PasClaw.Session.Port (MIT, the same author), rewritten on fpjson. *)
+   PasClaw.Session.Port (MIT, the same author), rewritten on Mem.Json. *)
 
-{$mode objfpc}{$H+}
+{$I memagent.inc}
 
 interface
 
 uses
-  SysUtils, Classes, DateUtils, StrUtils, fpjson, jsonparser, RegExpr;
+  SysUtils, Classes, DateUtils, StrUtils, Mem.Json, Mem.Regex;
 
 type
   TImportMsg = record
@@ -80,6 +80,10 @@ function Redact(const AText: string): string;
 function IsoToUnix(const AStamp: string): Int64;
 
 implementation
+
+
+uses
+  Mem.Text;
 
 { ---------------------------------------------------------------- helpers }
 
@@ -166,7 +170,7 @@ begin
   H := 0;
   Mi := 0;
   Se := 0;
-  if (Length(S) >= 19) and (S[11] in ['T', ' ']) then
+  if (Length(S) >= 19) and (CharIn(S[11], ['T', ' '])) then
   begin
     TryStrToInt(Copy(S, 12, 2), H);
     TryStrToInt(Copy(S, 15, 2), Mi);
@@ -179,7 +183,7 @@ begin
   if Length(S) > 19 then
   begin
     P := Length(S) - 5;
-    if (P > 19) and (S[P] in ['+', '-']) and (S[P + 3] = ':') and TryStrToInt(Copy(S, P + 1, 2), OffH) and
+    if (P > 19) and (CharIn(S[P], ['+', '-'])) and (S[P + 3] = ':') and TryStrToInt(Copy(S, P + 1, 2), OffH) and
       TryStrToInt(Copy(S, P + 4, 2), OffM) then
       if S[P] = '+' then
         Dec(Result, OffH * 3600 + OffM * 60)
@@ -327,12 +331,12 @@ begin
     if B.JSONType = jtString then
       T := B.AsString
     else if B.JSONType = jtObject then
-      if AnsiMatchStr(Str(TJSONObject(B), 'type'), ['text', 'input_text', 'output_text']) then
+      if StrIndex(Str(TJSONObject(B), 'type'), ['text', 'input_text', 'output_text']) >= 0 then
         T := Str(TJSONObject(B), 'text');
     if T = '' then
       Continue;
     if Result <> '' then
-      Result := Result + LineEnding;
+      Result := Result + sLineBreak;
     Result := Result + T;
   end;
 end;
@@ -343,18 +347,8 @@ begin
 end;
 
 function FileText(const APath: string): string;
-var
-  F: TFileStream;
 begin
-  Result := '';
-  F := TFileStream.Create(APath, fmOpenRead or fmShareDenyNone);
-  try
-    SetLength(Result, F.Size);
-    if F.Size > 0 then
-      F.ReadBuffer(Result[1], F.Size);
-  finally
-    F.Free;
-  end;
+  Result := ReadFileText(APath);
 end;
 
 function FirstLine(const AText: string): string;
@@ -409,7 +403,7 @@ begin
       if LParts <> nil then
         for P := 0 to LParts.Count - 1 do
           if (LParts.Items[P].JSONType = jtString) and (LParts.Strings[P] <> '') then
-            LText := LText + IfThen(LText = '', '', LineEnding) + LParts.Strings[P];
+            LText := LText + IfThen(LText = '', '', sLineBreak) + LParts.Strings[P];
       AddMsg(LConv, LowerCase(Str(Obj(LMsg, 'author'), 'role')), LText, EpochToUnix(Num(LMsg, 'create_time')));
     end;
   finally
@@ -593,9 +587,9 @@ begin
         LEntries[N].At := IsoToUnix(Str(O, 'timestamp'));
         K := LIds.IndexOf(Str(O, 'id'));
         if K >= 0 then
-          LIds.Objects[K] := TObject(PtrInt(N))
+          LIds.Objects[K] := TObject(NativeInt(N))
         else
-          LIds.AddObject(Str(O, 'id'), TObject(PtrInt(N)));
+          LIds.AddObject(Str(O, 'id'), TObject(NativeInt(N)));
         LLast := Str(O, 'id');
         if Str(O, 'type') <> 'message' then
           Continue;
@@ -614,7 +608,7 @@ begin
       K := LIds.IndexOf(LCur);
       if K < 0 then
         Break;
-      N := PtrInt(LIds.Objects[K]);
+      N := NativeInt(LIds.Objects[K]);
       SetLength(LChain, Length(LChain) + 1);
       LChain[High(LChain)] := N;
       LCur := LEntries[N].Parent;
@@ -723,13 +717,13 @@ begin
       if (Str(O, 'type') = 'session_meta') or (Str(O, 'type') = 'response_item') or
         ((Str(O, 'id') <> '') and (O.Find('instructions') <> nil)) then
       begin
-        ReadLines(T, 'codex', FileStem(AName), @CodexLine, AConvs);
+        ReadLines(T, 'codex', FileStem(AName), CodexLine, AConvs);
         Exit('codex');
       end;
       if (O.Find('type') <> nil) and ((O.Find('message') <> nil) or (O.Find('summary') <> nil) or
         (O.Find('uuid') <> nil) or (O.Find('sessionId') <> nil)) then
       begin
-        ReadLines(T, 'claude-code', FileStem(AName), @ClaudeCodeLine, AConvs);
+        ReadLines(T, 'claude-code', FileStem(AName), ClaudeCodeLine, AConvs);
         Exit('claude-code');
       end;
     end;
@@ -813,7 +807,7 @@ begin
           Continue;
         try
           if Str(P, 'type') = 'text' then
-            Result := Result + IfThen(Result = '', '', LineEnding) + Str(P, 'text');
+            Result := Result + IfThen(Result = '', '', sLineBreak) + Str(P, 'text');
         finally
           P.Free;
         end;
