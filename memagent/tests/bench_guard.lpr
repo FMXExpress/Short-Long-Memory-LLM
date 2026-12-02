@@ -13,7 +13,7 @@ program bench_guard;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard;
+  Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard, Mem.Text;
 
 function LoadJson(const APath: string): TJSONObject;
 var
@@ -21,7 +21,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;

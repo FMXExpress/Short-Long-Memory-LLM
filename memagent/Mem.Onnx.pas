@@ -1024,11 +1024,11 @@ begin
              for x:=0 to FShape[0]-1 do begin
                s:=s+Separator+Format('%0.2n',[Index3[z,y,x] ])
              end;
-             delete(s,1,length(LineEnding+Separator));
-             s2:=s2+LineEnding+Separator+'[ '+s+' ]';
+             delete(s,1,length(sLineBreak+Separator));
+             s2:=s2+sLineBreak+Separator+'[ '+s+' ]';
            end;
-           delete(s2,1,length(LineEnding+Separator));
-           result:=result+LineEnding+Separator+'[ '+s2+' ]';
+           delete(s2,1,length(sLineBreak+Separator));
+           result:=result+sLineBreak+Separator+'[ '+s2+' ]';
          end;
          delete(result,1,length(Separator));
          result:='[ '+result+' ]';
@@ -1040,9 +1040,9 @@ begin
              s:=s+Separator+Format('%0.2n',[Index2[y,x] ])
            end;
            delete(s,1,length(Separator));
-           result:=result+LineEnding+Separator+'[ '+s+' ]';
+           result:=result+sLineBreak+Separator+'[ '+s+' ]';
          end;
-         delete(result,1,length(LineEnding+Separator));
+         delete(result,1,length(sLineBreak+Separator));
          result:='[ '+result+' ]';
        end;
     1: begin

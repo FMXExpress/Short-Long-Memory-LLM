@@ -14,7 +14,7 @@ program bench_extract;
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
-  SysUtils, Classes, StrUtils, Mem.Json, Mem.Extract;
+  SysUtils, Classes, StrUtils, Mem.Json, Mem.Extract, Mem.Text;
 
 function LoadJson(const APath: string): TJSONObject;
 var
@@ -22,7 +22,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;

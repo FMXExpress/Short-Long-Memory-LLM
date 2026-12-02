@@ -107,20 +107,20 @@ uses
    than a string prefix, so no character-typed concatenation happens on the
    hot path at all. *)
 const
-  FnvPrime = LongWord(16777619);
+  FnvPrime = Cardinal(16777619);
   { Distinct starting states keep the two feature families in separate hash
     streams, so a word and a gram spelling the same bytes cannot collide. }
-  WordSeed = LongWord(2166136261);
-  GramSeed = LongWord(2166136453);
+  WordSeed = Cardinal(2166136261);
+  GramSeed = Cardinal(2166136453);
 
-function Fnv1aBytes(const B: TBytes; Start, Len: Integer; Seed: LongWord): LongWord;
+function Fnv1aBytes(const B: TBytes; Start, Len: Integer; Seed: Cardinal): Cardinal;
 var
   i: Integer;
 begin
   Result := Seed;
   for i := Start to Start + Len - 1 do
   begin
-    Result := Result xor LongWord(B[i]);
+    Result := Result xor Cardinal(B[i]);
     Result := Result * FnvPrime;
   end;
 end;
@@ -151,11 +151,11 @@ end;
   sign. Signed accumulation makes collisions cancel rather than compound --
   two unrelated features in the same bucket are as likely to subtract as to
   add, so expected distortion is zero instead of systematic inflation. }
-procedure AddHashed(var Acc: array of Double; H: LongWord; Weight: Double);
+procedure AddHashed(var Acc: array of Double; H: Cardinal; Weight: Double);
 var
   Bucket: Integer;
 begin
-  Bucket := Integer(H mod LongWord(StaticEmbedDim));
+  Bucket := Integer(H mod Cardinal(StaticEmbedDim));
   if (H and $80000000) <> 0 then
     Acc[Bucket] := Acc[Bucket] - Weight
   else

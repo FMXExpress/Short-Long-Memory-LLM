@@ -108,14 +108,14 @@ uses
   DateUtils, Mem.Engine, Mem.Train, Mem.Layout;
 
 var
-  GHold: LongInt = 0;
+  GHold: Integer = 0;
   GDevice: TRTLCriticalSection;
   GRelease: TReleaseProc = nil;
   GReleased: Boolean = False;
   GBusy: Integer = 0;
   GLastActivity: TDateTime = 0;
   GTrainNow: Boolean = False;
-  GWaiting: LongInt = 0;
+  GWaiting: Integer = 0;
 
 procedure SetReleaseChat(AProc: TReleaseProc);
 begin

@@ -31,6 +31,17 @@ type
 
   EJSON = class(Exception);
 
+  { a growing string; the RTL string builders differ between the compilers }
+  TJSONText = class
+  private
+    FBuf: string;
+    FLen: Integer;
+  public
+    procedure Add(const S: string);
+    procedure AddChar(C: Char);
+    function Text: string;
+  end;
+
   TJSONData = class
   protected
     function GetCount: Integer; virtual;
@@ -40,7 +51,7 @@ type
     function GetAsFloat: Double; virtual;
     function GetAsBoolean: Boolean; virtual;
     function GetAsInteger: Integer;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); virtual; abstract;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); virtual; abstract;
     procedure CantConvert(const ATo: string);
   public
     function JSONType: TJSONtype; virtual; abstract;
@@ -67,7 +78,7 @@ type
     function GetAsInt64: Int64; override;
     function GetAsFloat: Double; override;
     function GetAsBoolean: Boolean; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create(const AValue: string);
     function JSONType: TJSONtype; override;
@@ -82,7 +93,7 @@ type
     function GetAsInt64: Int64; override;
     function GetAsFloat: Double; override;
     function GetAsBoolean: Boolean; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create(AValue: Int64);
     function JSONType: TJSONtype; override;
@@ -97,7 +108,7 @@ type
     function GetAsInt64: Int64; override;
     function GetAsFloat: Double; override;
     function GetAsBoolean: Boolean; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create(AValue: Double);
     function JSONType: TJSONtype; override;
@@ -112,7 +123,7 @@ type
     function GetAsInt64: Int64; override;
     function GetAsFloat: Double; override;
     function GetAsBoolean: Boolean; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create(AValue: Boolean);
     function JSONType: TJSONtype; override;
@@ -121,7 +132,7 @@ type
 
   TJSONNull = class(TJSONData)
   protected
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     function JSONType: TJSONtype; override;
     function Clone: TJSONData; override;
@@ -138,7 +149,7 @@ type
   protected
     function GetCount: Integer; override;
     function GetItem(AIndex: Integer): TJSONData; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create; overload;
     { elements from values: strings, integers, floats, booleans, TJSONData (owned), nil (null) }
@@ -175,7 +186,7 @@ type
   protected
     function GetCount: Integer; override;
     function GetItem(AIndex: Integer): TJSONData; override;
-    procedure Write(ASb: TStringBuilder; AIndent, ALevel: Integer); override;
+    procedure Write(ASb: TJSONText; AIndent, ALevel: Integer); override;
   public
     constructor Create; overload;
     { name/value pairs: 'name', value, 'name', value, ... }
@@ -231,6 +242,34 @@ var
 const
   HEX: array[0..15] of Char = ('0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f');
 
+{ TJSONText }
+
+procedure TJSONText.Add(const S: string);
+var
+  N: Integer;
+begin
+  N := Length(S);
+  if N = 0 then
+    Exit;
+  if FLen + N > Length(FBuf) then
+    SetLength(FBuf, 2 * (FLen + N) + 64);
+  Move(S[1], FBuf[FLen + 1], N * SizeOf(Char));
+  Inc(FLen, N);
+end;
+
+procedure TJSONText.AddChar(C: Char);
+begin
+  if FLen + 1 > Length(FBuf) then
+    SetLength(FBuf, 2 * FLen + 64);
+  Inc(FLen);
+  FBuf[FLen] := C;
+end;
+
+function TJSONText.Text: string;
+begin
+  Result := Copy(FBuf, 1, FLen);
+end;
+
 function FloatText(AValue: Double): string;
 var
   P: Integer;
@@ -250,44 +289,44 @@ begin
     Result := 'null';
 end;
 
-procedure WriteQuoted(ASb: TStringBuilder; const AValue: string);
+procedure WriteQuoted(ASb: TJSONText; const AValue: string);
 var
   I: Integer;
   C: Char;
 begin
-  ASb.Append('"');
+  ASb.Add('"');
   for I := 1 to Length(AValue) do
   begin
     C := AValue[I];
     case C of
-      '"': ASb.Append('\"');
-      '\': ASb.Append('\\');
-      #8: ASb.Append('\b');
-      #9: ASb.Append('\t');
-      #10: ASb.Append('\n');
-      #12: ASb.Append('\f');
-      #13: ASb.Append('\r');
+      '"': ASb.Add('\"');
+      '\': ASb.Add('\\');
+      #8: ASb.Add('\b');
+      #9: ASb.Add('\t');
+      #10: ASb.Add('\n');
+      #12: ASb.Add('\f');
+      #13: ASb.Add('\r');
       #0..#7, #11, #14..#31, #127:
         begin
-          ASb.Append('\u00');
-          ASb.Append(HEX[Ord(C) shr 4]);
-          ASb.Append(HEX[Ord(C) and 15]);
+          ASb.Add('\u00');
+          ASb.AddChar(HEX[Ord(C) shr 4]);
+          ASb.AddChar(HEX[Ord(C) and 15]);
         end;
     else
-      ASb.Append(C);
+      ASb.AddChar(C);
     end;
   end;
-  ASb.Append('"');
+  ASb.Add('"');
 end;
 
 function JSONQuote(const AValue: string): string;
 var
-  LSb: TStringBuilder;
+  LSb: TJSONText;
 begin
-  LSb := TStringBuilder.Create;
+  LSb := TJSONText.Create;
   try
     WriteQuoted(LSb, AValue);
-    Result := LSb.ToString;
+    Result := LSb.Text;
   finally
     LSb.Free;
   end;
@@ -301,12 +340,12 @@ begin
     Result := StringReplace(Result, '/', '\/', [rfReplaceAll]);
 end;
 
-procedure NewLine(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure NewLine(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
   if AIndent <= 0 then
     Exit;
-  ASb.Append(#10);
-  ASb.Append(StringOfChar(' ', AIndent * ALevel));
+  ASb.Add(#10);
+  ASb.Add(StringOfChar(' ', AIndent * ALevel));
 end;
 
 function FromConst(const AValue: TVarRec): TJSONData;
@@ -400,12 +439,12 @@ end;
 
 function TJSONData.FormatJSON(AIndent: Integer): string;
 var
-  LSb: TStringBuilder;
+  LSb: TJSONText;
 begin
-  LSb := TStringBuilder.Create;
+  LSb := TJSONText.Create;
   try
     Write(LSb, AIndent, 0);
-    Result := LSb.ToString;
+    Result := LSb.Text;
   finally
     LSb.Free;
   end;
@@ -449,7 +488,7 @@ begin
   Result := StrToBool(FValue);
 end;
 
-procedure TJSONString.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONString.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
   WriteQuoted(ASb, FValue);
 end;
@@ -492,9 +531,9 @@ begin
   Result := FValue <> 0;
 end;
 
-procedure TJSONIntegerNumber.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONIntegerNumber.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
-  ASb.Append(IntToStr(FValue));
+  ASb.Add(IntToStr(FValue));
 end;
 
 { TJSONFloatNumber }
@@ -535,9 +574,9 @@ begin
   Result := FValue <> 0;
 end;
 
-procedure TJSONFloatNumber.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONFloatNumber.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
-  ASb.Append(FloatText(FValue));
+  ASb.Add(FloatText(FValue));
 end;
 
 { TJSONBoolean }
@@ -581,12 +620,12 @@ begin
   Result := FValue;
 end;
 
-procedure TJSONBoolean.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONBoolean.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
   if FValue then
-    ASb.Append('true')
+    ASb.Add('true')
   else
-    ASb.Append('false');
+    ASb.Add('false');
 end;
 
 { TJSONNull }
@@ -601,9 +640,9 @@ begin
   Result := TJSONNull.Create;
 end;
 
-procedure TJSONNull.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONNull.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 begin
-  ASb.Append('null');
+  ASb.Add('null');
 end;
 
 { TJSONArray }
@@ -723,21 +762,21 @@ begin
   FItems.Clear;
 end;
 
-procedure TJSONArray.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONArray.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 var
   I: Integer;
 begin
-  ASb.Append('[');
+  ASb.Add('[');
   for I := 0 to FItems.Count - 1 do
   begin
     if I > 0 then
-      ASb.Append(',');
+      ASb.Add(',');
     NewLine(ASb, AIndent, ALevel + 1);
     FItems[I].Write(ASb, AIndent, ALevel + 1);
   end;
   if FItems.Count > 0 then
     NewLine(ASb, AIndent, ALevel);
-  ASb.Append(']');
+  ASb.Add(']');
 end;
 
 { TJSONObject }
@@ -1024,26 +1063,26 @@ begin
   FIndex.Clear;
 end;
 
-procedure TJSONObject.Write(ASb: TStringBuilder; AIndent, ALevel: Integer);
+procedure TJSONObject.Write(ASb: TJSONText; AIndent, ALevel: Integer);
 var
   I: Integer;
 begin
-  ASb.Append('{');
+  ASb.Add('{');
   for I := 0 to FNames.Count - 1 do
   begin
     if I > 0 then
-      ASb.Append(',');
+      ASb.Add(',');
     NewLine(ASb, AIndent, ALevel + 1);
     WriteQuoted(ASb, FNames[I]);
     if AIndent > 0 then
-      ASb.Append(': ')
+      ASb.Add(': ')
     else
-      ASb.Append(':');
+      ASb.Add(':');
     FValues[I].Write(ASb, AIndent, ALevel + 1);
   end;
   if FNames.Count > 0 then
     NewLine(ASb, AIndent, ALevel);
-  ASb.Append('}');
+  ASb.Add('}');
 end;
 
 { the parser }
@@ -1079,44 +1118,44 @@ begin
 end;
 
 { appends code point ACode in the string's own encoding }
-procedure AppendCode(ASb: TStringBuilder; ACode: Cardinal);
+procedure AppendCode(ASb: TJSONText; ACode: Cardinal);
 begin
   {$IFDEF UNICODE}
   if ACode >= $10000 then
   begin
     Dec(ACode, $10000);
-    ASb.Append(Char($D800 + (ACode shr 10)));
-    ASb.Append(Char($DC00 + (ACode and $3FF)));
+    ASb.AddChar(Char($D800 + (ACode shr 10)));
+    ASb.AddChar(Char($DC00 + (ACode and $3FF)));
   end
   else
-    ASb.Append(Char(ACode));
+    ASb.AddChar(Char(ACode));
   {$ELSE}
   if ACode < $80 then
-    ASb.Append(Char(ACode))
+    ASb.AddChar(Char(ACode))
   else if ACode < $800 then
   begin
-    ASb.Append(Char($C0 or (ACode shr 6)));
-    ASb.Append(Char($80 or (ACode and $3F)));
+    ASb.AddChar(Char($C0 or (ACode shr 6)));
+    ASb.AddChar(Char($80 or (ACode and $3F)));
   end
   else if ACode < $10000 then
   begin
-    ASb.Append(Char($E0 or (ACode shr 12)));
-    ASb.Append(Char($80 or ((ACode shr 6) and $3F)));
-    ASb.Append(Char($80 or (ACode and $3F)));
+    ASb.AddChar(Char($E0 or (ACode shr 12)));
+    ASb.AddChar(Char($80 or ((ACode shr 6) and $3F)));
+    ASb.AddChar(Char($80 or (ACode and $3F)));
   end
   else
   begin
-    ASb.Append(Char($F0 or (ACode shr 18)));
-    ASb.Append(Char($80 or ((ACode shr 12) and $3F)));
-    ASb.Append(Char($80 or ((ACode shr 6) and $3F)));
-    ASb.Append(Char($80 or (ACode and $3F)));
+    ASb.AddChar(Char($F0 or (ACode shr 18)));
+    ASb.AddChar(Char($80 or ((ACode shr 12) and $3F)));
+    ASb.AddChar(Char($80 or ((ACode shr 6) and $3F)));
+    ASb.AddChar(Char($80 or (ACode and $3F)));
   end;
   {$ENDIF}
 end;
 
 function TParser.Str: string;
 var
-  LSb: TStringBuilder;
+  LSb: TJSONText;
   LStart: Integer;
   C: Char;
 
@@ -1146,7 +1185,7 @@ var
   LCode, LLow: Cardinal;
 begin
   Inc(P);   { the opening quote }
-  LSb := TStringBuilder.Create;
+  LSb := TJSONText.Create;
   try
     while True do
     begin
@@ -1154,7 +1193,7 @@ begin
       while (P <= N) and (S[P] <> '"') and (S[P] <> '\') do
         Inc(P);
       if P > LStart then
-        LSb.Append(Copy(S, LStart, P - LStart));
+        LSb.Add(Copy(S, LStart, P - LStart));
       if P > N then
         Fail('unterminated string');
       if S[P] = '"' then
@@ -1168,12 +1207,12 @@ begin
       C := S[P];
       Inc(P);
       case C of
-        '"', '\', '/': LSb.Append(C);
-        'b': LSb.Append(#8);
-        'f': LSb.Append(#12);
-        'n': LSb.Append(#10);
-        'r': LSb.Append(#13);
-        't': LSb.Append(#9);
+        '"', '\', '/': LSb.AddChar(C);
+        'b': LSb.Add(#8);
+        'f': LSb.Add(#12);
+        'n': LSb.Add(#10);
+        'r': LSb.Add(#13);
+        't': LSb.Add(#9);
         'u':
           begin
             LCode := Hex4;
@@ -1197,7 +1236,7 @@ begin
         Fail('bad escape');
       end;
     end;
-    Result := LSb.ToString;
+    Result := LSb.Text;
   finally
     LSb.Free;
   end;

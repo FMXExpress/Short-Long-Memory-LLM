@@ -163,6 +163,10 @@ function DeviceName(AGpu: Integer): string;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 function DeviceName(AGpu: Integer): string;
 begin
   if AGpu < 0 then
@@ -482,7 +486,7 @@ begin
     Exit;
   L := TStringList.Create;
   try
-    L.LoadFromFile(PriorsFile);
+    LoadLines(L, PriorsFile);
     Result := Trim(L.Text);
   finally
     L.Free;

@@ -23,7 +23,7 @@ program jev_guard;
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
   Mem.Utf8, SysUtils, Classes, Math, DateUtils, Mem.Json, Mem.Store, Mem.Retrieval, Mem.Guard,
-  Mem.Llama;
+  Mem.Llama, Mem.Text;
 
 const
   CQuestion = 'The assistant answered the user''s question about the user''s own people. Decide whether ' +
@@ -48,7 +48,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(APath);
+    LoadLines(L, APath);
     Result := GetJSON(L.Text);
   finally
     L.Free;
@@ -204,7 +204,7 @@ begin
     WriteLn(Format('%d/%d right=%s guard=%s p_yes=%.3f %dms', [I + 1, Cases.Count,
       BoolToStr(C.Get('right', False), 'Y', 'N'), BoolToStr(Allow, 'allow', 'block'), Noul,
       MilliSecondsBetween(Now, Start)]));
-    Out_.SaveToFile(ParamStr(5));
+    SaveLines(Out_, ParamStr(5));
   end;
   Out_.Free;
   llama_free(Ctx);

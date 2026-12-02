@@ -18,7 +18,7 @@ program bench_llama;
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
   Mem.Utf8, SysUtils, Classes, Mem.Json, Mem.Config, Mem.Consolidate, Mem.Train,
-  Mem.Engine, Mem.Engine.Llama, Mem.LlamaChat, Mem.Layout;
+  Mem.Engine, Mem.Engine.Llama, Mem.LlamaChat, Mem.Layout, Mem.Text;
 
 var
   Cfg: TMemConfig;
@@ -82,7 +82,7 @@ begin
   try
     if AAdapter <> '-' then
       LEngine.LoadAdapter(AAdapter, 'bench');
-    L.LoadFromFile(AIn);
+    LoadLines(L, AIn);
     LIn := GetJSON(L.Text) as TJSONArray;
     LOut := TJSONArray.Create;
     try
@@ -97,7 +97,7 @@ begin
         end;
       end;
       L.Text := LOut.AsJSON;
-      L.SaveToFile(AOut);
+      SaveLines(L, AOut);
     finally
       LIn.Free;
       LOut.Free;
@@ -123,7 +123,7 @@ begin
       Cfg.TrainGpu := -1;
     end
     else
-      WriteLn(StdErr, ResolveLayout(Cfg));
+      WriteLn(ErrOutput, ResolveLayout(Cfg));
     Cmd := '';
     I := 1;
     while I <= ParamCount do
@@ -147,8 +147,8 @@ begin
       Ask(Args[0], Args[1], Args[2])
     else
     begin
-      WriteLn(StdErr, 'usage: bench_llama --config INI --data DIR [--profile P] train [--set k=v ...]');
-      WriteLn(StdErr, '       bench_llama --config INI --data DIR [--profile P] ask ADAPTER_DIR|- IN.json OUT.json');
+      WriteLn(ErrOutput, 'usage: bench_llama --config INI --data DIR [--profile P] train [--set k=v ...]');
+      WriteLn(ErrOutput, '       bench_llama --config INI --data DIR [--profile P] ask ADAPTER_DIR|- IN.json OUT.json');
       ExitCode := 2;
     end;
   finally

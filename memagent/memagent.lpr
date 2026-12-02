@@ -39,7 +39,7 @@ begin
     except
       on E: Exception do
       begin
-        WriteLn(StdErr, 'memagent: configuration error: ', E.Message);
+        WriteLn(ErrOutput, 'memagent: configuration error: ', E.Message);
         ExitCode := 2;
         Exit;
       end;
@@ -66,7 +66,7 @@ begin
     except
       on E: ELayout do
       begin
-        WriteLn(StdErr, 'memagent: ', E.Message);
+        WriteLn(ErrOutput, 'memagent: ', E.Message);
         ExitCode := 2;
         Exit;
       end;
@@ -84,7 +84,7 @@ begin
       if not Guard.HasReranker then
       begin
         if Cfg.Guard = 'on' then
-          WriteLn(StdErr, 'guard: ', Cfg.GuardModel, ' is not provisioned (memagent --provision); guard off');
+          WriteLn(ErrOutput, 'guard: ', Cfg.GuardModel, ' is not provisioned (memagent --provision); guard off');
         FreeAndNil(Guard);
       end;
     end;

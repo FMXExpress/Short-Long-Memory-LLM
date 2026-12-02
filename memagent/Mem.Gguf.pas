@@ -101,8 +101,8 @@ var
       T_INT8: Result := PShortInt(@B)^;
       T_UINT16: Result := PWord(@B)^;
       T_INT16: Result := PSmallInt(@B)^;
-      T_UINT32: Result := PLongWord(@B)^;
-      T_INT32: Result := PLongInt(@B)^;
+      T_UINT32: Result := PCardinal(@B)^;
+      T_INT32: Result := PInteger(@B)^;
       T_UINT64, T_INT64: Result := PInt64(@B)^;
     else
       Result := 0;

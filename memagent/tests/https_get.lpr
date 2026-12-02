@@ -15,7 +15,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, E.ClassName, ': ', E.Message);
+      WriteLn(ErrOutput, E.ClassName, ': ', E.Message);
       Halt(1);
     end;
   end;

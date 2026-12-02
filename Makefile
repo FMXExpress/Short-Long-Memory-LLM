@@ -34,6 +34,10 @@ $(BUILD)/json_test: memagent/*.pas memagent/tests/json_test.lpr
 	@mkdir -p $(BUILD)/units
 	$(FPC) $(FPCFLAGS) -Fumemagent -FU$(BUILD)/units -o$(BUILD)/json_test memagent/tests/json_test.lpr
 
+$(BUILD)/db_test: memagent/*.pas memagent/tests/db_test.lpr
+	@mkdir -p $(BUILD)/units
+	$(FPC) $(FPCFLAGS) -Fumemagent -FU$(BUILD)/units -o$(BUILD)/db_test memagent/tests/db_test.lpr
+
 $(BUILD)/import_test: memagent/*.pas memagent/tests/import_test.lpr
 	@mkdir -p $(BUILD)/units
 	$(FPC) $(FPCFLAGS) -Fumemagent -FU$(BUILD)/units -o$(BUILD)/import_test memagent/tests/import_test.lpr
@@ -75,8 +79,9 @@ provision: all
 test: test-pascal test-https
 	python3 -m unittest discover -s trainer -p 'test_*.py' -v
 
-test-pascal: $(BUILD)/json_test $(BUILD)/retrieval_test $(BUILD)/extract_test $(BUILD)/priors_test $(BUILD)/dates_test $(BUILD)/layout_test $(BUILD)/import_test
+test-pascal: $(BUILD)/json_test $(BUILD)/db_test $(BUILD)/retrieval_test $(BUILD)/extract_test $(BUILD)/priors_test $(BUILD)/dates_test $(BUILD)/layout_test $(BUILD)/import_test
 	./$(BUILD)/json_test
+	./$(BUILD)/db_test
 	./$(BUILD)/dates_test
 	./$(BUILD)/import_test
 	./$(BUILD)/layout_test

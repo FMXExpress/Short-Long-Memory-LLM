@@ -332,7 +332,7 @@ begin
     if T = '' then
       Continue;
     if Result <> '' then
-      Result := Result + LineEnding;
+      Result := Result + sLineBreak;
     Result := Result + T;
   end;
 end;
@@ -409,7 +409,7 @@ begin
       if LParts <> nil then
         for P := 0 to LParts.Count - 1 do
           if (LParts.Items[P].JSONType = jtString) and (LParts.Strings[P] <> '') then
-            LText := LText + IfThen(LText = '', '', LineEnding) + LParts.Strings[P];
+            LText := LText + IfThen(LText = '', '', sLineBreak) + LParts.Strings[P];
       AddMsg(LConv, LowerCase(Str(Obj(LMsg, 'author'), 'role')), LText, EpochToUnix(Num(LMsg, 'create_time')));
     end;
   finally
@@ -593,9 +593,9 @@ begin
         LEntries[N].At := IsoToUnix(Str(O, 'timestamp'));
         K := LIds.IndexOf(Str(O, 'id'));
         if K >= 0 then
-          LIds.Objects[K] := TObject(PtrInt(N))
+          LIds.Objects[K] := TObject(NativeInt(N))
         else
-          LIds.AddObject(Str(O, 'id'), TObject(PtrInt(N)));
+          LIds.AddObject(Str(O, 'id'), TObject(NativeInt(N)));
         LLast := Str(O, 'id');
         if Str(O, 'type') <> 'message' then
           Continue;
@@ -614,7 +614,7 @@ begin
       K := LIds.IndexOf(LCur);
       if K < 0 then
         Break;
-      N := PtrInt(LIds.Objects[K]);
+      N := NativeInt(LIds.Objects[K]);
       SetLength(LChain, Length(LChain) + 1);
       LChain[High(LChain)] := N;
       LCur := LEntries[N].Parent;
@@ -813,7 +813,7 @@ begin
           Continue;
         try
           if Str(P, 'type') = 'text' then
-            Result := Result + IfThen(Result = '', '', LineEnding) + Str(P, 'text');
+            Result := Result + IfThen(Result = '', '', sLineBreak) + Str(P, 'text');
         finally
           P.Free;
         end;

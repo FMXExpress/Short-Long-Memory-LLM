@@ -78,6 +78,10 @@ function ChatMessages(const APairs: array of string): TJSONArray;
 
 implementation
 
+
+uses
+  Mem.Text;
+
 var
   GLog: TextFile;
   GLogOpen: Boolean;
@@ -261,7 +265,7 @@ begin
     L := TStringList.Create;
     try
       try
-        L.LoadFromFile('/proc/cpuinfo');
+        LoadLines(L, '/proc/cpuinfo');
         for I := 0 to L.Count - 1 do
           if Copy(L[I], 1, 9) = 'processor' then
             Inc(Result);

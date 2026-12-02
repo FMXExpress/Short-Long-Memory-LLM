@@ -63,7 +63,7 @@ procedure TModelDownloader.EnsureFiles;
 begin
   ForceDirectories(FModelDir);
   if FVerbose then
-    WriteLn(StdErr, '[download] model ', FSpec.DisplayName, ' (', FSpec.SizeDesc, ') -> ', FModelDir);
+    WriteLn(ErrOutput, '[download] model ', FSpec.DisplayName, ' (', FSpec.SizeDesc, ') -> ', FModelDir);
   if not FileExists(FVocabPath) then
     HttpsGetToFile(FSpec.BaseURL + FSpec.VocabRelURL, FVocabPath, FVerbose);
   { a suspiciously small model file is a failed or partial download }

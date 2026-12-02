@@ -121,12 +121,16 @@ type
 
 implementation
 
+
+uses
+  Mem.Text;
+
 const
   ToolsBlock =
-    'You can call a tool by replying with exactly one line:' + LineEnding +
-    '<tool>{"name": "remember", "args": {"fact": "<a fact about the user, e.g. My sister is called Ana>"}}</tool>' + LineEnding +
-    '<tool>{"name": "memory_search", "args": {"query": "<words>"}}</tool>' + LineEnding +
-    '<tool>{"name": "now", "args": {}}</tool>' + LineEnding +
+    'You can call a tool by replying with exactly one line:' + sLineBreak +
+    '<tool>{"name": "remember", "args": {"fact": "<a fact about the user, e.g. My sister is called Ana>"}}</tool>' + sLineBreak +
+    '<tool>{"name": "memory_search", "args": {"query": "<words>"}}</tool>' + sLineBreak +
+    '<tool>{"name": "now", "args": {}}</tool>' + sLineBreak +
     'Only call a tool when it is needed; otherwise answer normally.';
 
 function Msg(const ARole, AContent: string): TJSONObject;
@@ -230,7 +234,7 @@ begin
   begin
     L := TStringList.Create;
     try
-      L.LoadFromFile(IncludeTrailingPathDelimiter(FCfg.AdapterDir) + 'ready.json');
+      LoadLines(L, IncludeTrailingPathDelimiter(FCfg.AdapterDir) + 'ready.json');
       LReady := GetJSON(L.Text);
       try
         LReadyId := TJSONObject(LReady).Get('id', '');
@@ -276,16 +280,16 @@ begin
        paper found full context ahead of its memory (72.9 vs 66.9 judge score) *)
     FTurnFacts := FStore.ActiveFacts;
     for I := 0 to High(FTurnFacts) do
-      Result := Result + '- ' + FTurnFacts[I].Text + LineEnding;
+      Result := Result + '- ' + FTurnFacts[I].Text + sLineBreak;
   end
   else
   begin
     FTurnFacts := Copy(LFacts, 0, Min(ContextFacts(FCfg), Length(LFacts)));
     for I := 0 to Min(ContextFacts(FCfg), Length(LFacts)) - 1 do
-      Result := Result + '- ' + LFacts[I].Text + LineEnding;
+      Result := Result + '- ' + LFacts[I].Text + sLineBreak;
   end;
   for I := 0 to Min(FCfg.MsgK, Length(LMsgs)) - 1 do
-    Result := Result + '- Earlier the user said: "' + LMsgs[I].Content + '"' + LineEnding;
+    Result := Result + '- Earlier the user said: "' + LMsgs[I].Content + '"' + sLineBreak;
 end;
 
 procedure TAgent.EmbedFact(AId: Int64; const AText, ASubject: string);
@@ -508,10 +512,10 @@ begin
   LPriors := PromptPriors;
   if Length(LPriors) = 0 then
     Exit;
-  Result := LineEnding + LineEnding + 'The user''s standing instructions (follow them unless the user says ' +
+  Result := sLineBreak + sLineBreak + 'The user''s standing instructions (follow them unless the user says ' +
     'otherwise):';
   for I := 0 to High(LPriors) do
-    Result := Result + LineEnding + '- ' + LPriors[I].Belief;
+    Result := Result + sLineBreak + '- ' + LPriors[I].Belief;
 end;
 
 procedure TAgent.ObservePriors(const AUser: string; AMsgId: Int64);
@@ -758,7 +762,7 @@ var
 begin
   LSys := FCfg.Priors + PriorsBlock;
   if FCfg.Tools then
-    LSys := LSys + LineEnding + LineEnding + ToolsBlock;
+    LSys := LSys + sLineBreak + sLineBreak + ToolsBlock;
   LRecent := FStore.RecentMessages(FSession, FCfg.RecentTurns * 2);
   if Length(LRecent) > 0 then
     LFirstRecent := LRecent[0].Id
@@ -766,12 +770,12 @@ begin
     LFirstRecent := High(Int64);
   LSummary := FStore.GetSummary(FSession, LUpto);
   if LSummary <> '' then
-    LSys := LSys + LineEnding + LineEnding + 'Earlier in this conversation: ' + LSummary;
+    LSys := LSys + sLineBreak + sLineBreak + 'Earlier in this conversation: ' + LSummary;
   if AUseRag then
   begin
     LMem := MemoryBlock(AUser, LFirstRecent);
     if LMem <> '' then
-      LSys := LSys + LineEnding + LineEnding + 'Relevant memory:' + LineEnding + TrimRight(LMem);
+      LSys := LSys + sLineBreak + sLineBreak + 'Relevant memory:' + sLineBreak + TrimRight(LMem);
   end;
 
   (* Budget in rough tokens (4 chars each): drop the oldest recent turns
@@ -886,7 +890,7 @@ begin
     finally
       LCall.Free;
     end;
-  Say(LineEnding + '[tool] ' + LName + ' -> ' + LOut);
+  Say(sLineBreak + '[tool] ' + LName + ' -> ' + LOut);
   AMessages.Add(Msg('assistant', AReply));
   AMessages.Add(Msg('user', 'Tool result: ' + LOut));
   Result := True;
@@ -1205,7 +1209,7 @@ begin
   for I := 0 to LCut - 1 do
     if LAll[I].Id > LUpto then
     begin
-      LLine := LAll[I].Role + ': ' + LAll[I].Content + LineEnding;
+      LLine := LAll[I].Role + ': ' + LAll[I].Content + sLineBreak;
       if (LText <> '') and (Length(LText) + Length(LLine) > LBudget) then
         Break;
       LText := LText + Copy(LLine, 1, LBudget);
@@ -1220,8 +1224,8 @@ begin
     LReq.Add(Msg('system', 'You maintain a running summary of a conversation for an assistant with ' +
       'memory. Write plain prose in the third person ("The user ..."), at most 80 words, keeping names, ' +
       'facts, plans and open tasks. Output only the summary text: no headings, no lists, no preamble.'));
-    LReq.Add(Msg('user', 'Previous summary: ' + IfThen(LOld = '', '(none)', LOld) + LineEnding + LineEnding +
-      'New messages:' + LineEnding + LText + LineEnding + 'Updated summary:'));
+    LReq.Add(Msg('user', 'Previous summary: ' + IfThen(LOld = '', '(none)', LOld) + sLineBreak + sLineBreak +
+      'New messages:' + sLineBreak + LText + sLineBreak + 'Updated summary:'));
     FStore.SetSummary(FSession, Trim(FEngine.Generate(LReq, True, nil, 200)), LNewUpto);
   finally
     LReq.Free;
@@ -1419,7 +1423,7 @@ var
 begin
   L := TStringList.Create;
   try
-    L.LoadFromFile(IncludeTrailingPathDelimiter(ADir) + 'manifest.json');
+    LoadLines(L, IncludeTrailingPathDelimiter(ADir) + 'manifest.json');
     LMan := GetJSON(L.Text) as TJSONObject;
   finally
     L.Free;

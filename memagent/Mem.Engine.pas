@@ -169,8 +169,8 @@ begin
   if (FProc <> nil) and FProc.Running then
     Exit;
   Inc(FRestarts);
-  WriteLn(StdErr, '[engine] worker is not running, restarting (', FRestarts, ')');
-  Flush(StdErr);   { FPC buffers StdErr; without this the notice shows up at exit }
+  WriteLn(ErrOutput, '[engine] worker is not running, restarting (', FRestarts, ')');
+  Flush(ErrOutput);   { FPC buffers ErrOutput; without this the notice shows up at exit }
   FreeAndNil(FProc);
   Start;
   (* A fresh worker comes up on the bare base model; put the memory back. *)

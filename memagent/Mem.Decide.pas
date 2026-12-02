@@ -144,7 +144,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[setup] judge download failed: ', E.Message);
+      WriteLn(ErrOutput, '[setup] judge download failed: ', E.Message);
       Result := '';
     end;
   end;

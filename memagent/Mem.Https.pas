@@ -340,7 +340,7 @@ begin
     if LLocation = '' then
       raise EHTTPClient.CreateFmt('redirect without Location from %s', [LUrl]);
     if AVerbose then
-      WriteLn(StdErr, '[download]   -> ', Copy(LLocation, 1, 100));
+      WriteLn(ErrOutput, '[download]   -> ', Copy(LLocation, 1, 100));
     if not ResolveRelativeURI(LUrl, LLocation, LNext) then
       raise EHTTPClient.CreateFmt('bad redirect %s', [LLocation]);
     LUrl := LNext;
@@ -358,7 +358,7 @@ var
   LTry: Integer;
 begin
   if AVerbose then
-    WriteLn(StdErr, '[download] ', AUrl);
+    WriteLn(ErrOutput, '[download] ', AUrl);
   ForceDirectories(ExtractFileDir(ADest));
   LPart := ADest + '.part';
   { a network error (DNS, connection reset) is often gone a few seconds later:
@@ -381,7 +381,7 @@ begin
           DeleteFile(LPart);
           if LTry = ATTEMPTS then
             raise;
-          WriteLn(StdErr, '[download] ', E.Message, '; retrying');
+          WriteLn(ErrOutput, '[download] ', E.Message, '; retrying');
           Sleep(2000 * LTry);
         end;
         on Exception do

@@ -295,27 +295,27 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[provision] ONNX Runtime: ', E.Message);
+      WriteLn(ErrOutput, '[provision] ONNX Runtime: ', E.Message);
       Exit;
     end;
   end;
   {$ELSE}
   if not EnsurePosixOrt(ACacheDir, LMsg) then
   begin
-    WriteLn(StdErr, '[provision] ONNX Runtime: ', LMsg);
+    WriteLn(ErrOutput, '[provision] ONNX Runtime: ', LMsg);
     Exit;
   end;
   WriteLn('[provision] ONNX Runtime: ', LMsg);
   {$ENDIF}
   if not LoadRuntime(ACacheDir, LErr) then
   begin
-    WriteLn(StdErr, '[provision] ONNX Runtime does not load: ', LErr);
+    WriteLn(ErrOutput, '[provision] ONNX Runtime does not load: ', LErr);
     Exit;
   end;
 
   if not FindModelSpec(AEmbedModel, LSpec) then
   begin
-    WriteLn(StdErr, '[provision] unknown embed model ', AEmbedModel, ' (have: ', ModelKeys, ')');
+    WriteLn(ErrOutput, '[provision] unknown embed model ', AEmbedModel, ' (have: ', ModelKeys, ')');
     Exit;
   end;
   { a download that still fails leaves retrieval on the lexical embedder, not a crash }
@@ -332,7 +332,7 @@ begin
   begin
     if not FindRerankerSpec(ARerankModel, LSpec) then
     begin
-      WriteLn(StdErr, '[provision] unknown rerank model ', ARerankModel, ' (have: ', RerankerKeys, ')');
+      WriteLn(ErrOutput, '[provision] unknown rerank model ', ARerankModel, ' (have: ', RerankerKeys, ')');
       Exit;
     end;
     LDl := TModelDownloader.Create(LSpec, ModelDir(ACacheDir, LSpec.SubDir), True);
@@ -346,7 +346,7 @@ begin
   except
     on E: Exception do
     begin
-      WriteLn(StdErr, '[provision] download failed: ', E.Message);
+      WriteLn(ErrOutput, '[provision] download failed: ', E.Message);
       Exit;
     end;
   end;

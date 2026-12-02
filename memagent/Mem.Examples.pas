@@ -171,7 +171,7 @@ var
     end;
     Result := '';
     for J := 0 to High(L) do
-      Result := Result + '- ' + L[J] + LineEnding;
+      Result := Result + '- ' + L[J] + sLineBreak;
   end;
 
 begin

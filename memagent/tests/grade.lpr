@@ -12,7 +12,7 @@ program grade;
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}
-  SysUtils, Classes, Mem.Json, Mem.Config, Mem.Decide;
+  SysUtils, Classes, Mem.Json, Mem.Config, Mem.Decide, Mem.Text;
 
 var
   Cfg: TMemConfig;
@@ -40,7 +40,7 @@ begin
   end;
   if LOutFile = '' then
   begin
-    WriteLn(StdErr, 'usage: grade [--config memagent.ini] IN.json OUT.json');
+    WriteLn(ErrOutput, 'usage: grade [--config memagent.ini] IN.json OUT.json');
     Halt(2);
   end;
   Cfg := TMemConfig.Create;
@@ -56,15 +56,15 @@ begin
     LPath := JudgeModelPath(Cfg, True);
     if LPath = '' then
     begin
-      WriteLn(StdErr, 'grade: no judge model');
+      WriteLn(ErrOutput, 'grade: no judge model');
       Halt(1);
     end;
-    L.LoadFromFile(LInFile);
+    LoadLines(L, LInFile);
     LIn := GetJSON(L.Text) as TJSONArray;
     Judge := TJudge.Create(Cfg, LPath);
     try
-      WriteLn(StdErr, 'grade: ', Judge.Describe, ', ', LIn.Count, ' answers');
-      Flush(StdErr);
+      WriteLn(ErrOutput, 'grade: ', Judge.Describe, ', ', LIn.Count, ' answers');
+      Flush(ErrOutput);
       for I := 0 to LIn.Count - 1 do
       begin
         LItem := LIn.Objects[I];
@@ -76,12 +76,12 @@ begin
         LItem.Add('ms', Judge.LastMs);
         if (I + 1) mod 10 = 0 then
         begin
-          WriteLn(StdErr, 'grade: ', I + 1, '/', LIn.Count, ' (', Judge.LastMs, ' ms the last)');
-          Flush(StdErr);
+          WriteLn(ErrOutput, 'grade: ', I + 1, '/', LIn.Count, ' (', Judge.LastMs, ' ms the last)');
+          Flush(ErrOutput);
         end;
       end;
       L.Text := LIn.FormatJSON;
-      L.SaveToFile(LOutFile);
+      SaveLines(L, LOutFile);
     finally
       Judge.Free;
       LIn.Free;

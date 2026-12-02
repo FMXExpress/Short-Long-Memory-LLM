@@ -78,16 +78,16 @@ function GiB(ABytes: Int64): string;
 implementation
 
 uses
-  Classes, StrUtils, DateUtils, Mem.Llama, Mem.LlamaChat, Mem.Gguf;
+  Classes, StrUtils, DateUtils, Mem.Llama, Mem.LlamaChat, Mem.Gguf, Mem.Text;
 
 {$IFDEF WINDOWS}
 (* MEMORYSTATUSEX and its function, declared here: FPC 3.2.2's Windows unit has neither,
    and using that unit hides SysUtils.FindClose behind the Win32 one *)
 type
   TMemStatusEx = record
-    dwLength, dwMemoryLoad: LongWord;
+    dwLength, dwMemoryLoad: Cardinal;
     ullTotalPhys, ullAvailPhys, ullTotalPageFile, ullAvailPageFile, ullTotalVirtual, ullAvailVirtual,
-      ullAvailExtendedVirtual: QWord;
+      ullAvailExtendedVirtual: UInt64;
   end;
 
 function GlobalMemoryStatusEx(var ABuffer: TMemStatusEx): LongBool; stdcall; external 'kernel32.dll';
@@ -114,7 +114,7 @@ begin
   L := TStringList.Create;
   try
     try
-      L.LoadFromFile(APath);
+      LoadLines(L, APath);
       Result := L.Text;
     except
       Result := '';
@@ -553,12 +553,12 @@ begin
   if ACfg.LlamaKvCache = 'q8_0' then
     Result := Result + '; chat cache in 8 bits';
   if LCards <> '' then
-    Result := Result + LineEnding + 'gpus: ' + LCards;
+    Result := Result + sLineBreak + 'gpus: ' + LCards;
   (* the CUDA backward pass through f16 or quantized weights is not there yet
      (bench/README.md, "One GPU for chat and training") *)
   if (ACfg.ProfileTrainer <> 'none') and (LPlan.TrainBase = 'model') and (LPlan.TrainGpu >= 0) and (BitsPerWeight(ACfg.GgufUrl + ' ' +
     ExtractFileName(ACfg.GgufModel)) < 32) then
-    Result := Result + LineEnding + 'note: llama.cpp''s CUDA backend has no out_prod for f16 or quantized ' +
+    Result := Result + sLineBreak + 'note: llama.cpp''s CUDA backend has no out_prod for f16 or quantized ' +
       'weights yet, so part of each training step runs on the CPU: expect slow training';
 end;
 

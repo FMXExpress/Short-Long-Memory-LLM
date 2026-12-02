@@ -43,7 +43,7 @@ type
   TLlamaTrainThread = class(TTrainJob)
   private
     FLog: TFileStream;
-    FRng: QWord;
+    FRng: UInt64;
     FMaxSeq: Integer;
     procedure Log(const AMsg: string);
     function Rand(AN: Integer): Integer;
@@ -78,7 +78,7 @@ function IsAbstain(const AAnswer: string): Boolean;
 implementation
 
 uses
-  StrUtils, Mem.Db, Mem.Llama, Mem.LlamaChat, Mem.Extract, Mem.Examples;
+  StrUtils, Mem.Db, Mem.Llama, Mem.LlamaChat, Mem.Extract, Mem.Examples, Mem.Text;
 
 const
   WINDOW_UNIT = 256;     { llama.cpp pads a context to a multiple of 256 }
@@ -153,7 +153,7 @@ procedure TLlamaTrainThread.Log(const AMsg: string);
 var
   L: string;
 begin
-  L := AMsg + LineEnding;
+  L := AMsg + sLineBreak;
   if FLog <> nil then
     FLog.WriteBuffer(L[1], Length(L));
 end;
@@ -164,7 +164,7 @@ begin
   FRng := FRng xor (FRng shr 12);
   FRng := FRng xor (FRng shl 25);
   FRng := FRng xor (FRng shr 27);
-  Result := Integer(((FRng * QWord(2685821657736338717)) shr 33) mod QWord(AN));
+  Result := Integer(((FRng * UInt64(2685821657736338717)) shr 33) mod UInt64(AN));
 end;
 
 procedure TLlamaTrainThread.Finish(ACode: Integer; ASummary: TJSONObject);
@@ -187,7 +187,7 @@ begin
   else
     FLog := TFileStream.Create(LName, fmCreate);
   FLog.Seek(0, soEnd);
-  FRng := QWord(1234) * 2654435761 + 1;
+  FRng := UInt64(1234) * 2654435761 + 1;
   try
     try
       LlamaMaskFpu;   { per thread: ggml needs masked FP exceptions }
@@ -256,7 +256,7 @@ var
   begin
     LSys := LPriors;
     if AMemory <> '' then
-      LSys := LSys + IfThen(LSys = '', '', LineEnding + LineEnding) + 'Relevant memory:' + LineEnding +
+      LSys := LSys + IfThen(LSys = '', '', sLineBreak + sLineBreak) + 'Relevant memory:' + sLineBreak +
         TrimRight(AMemory);
     if LSys <> '' then
       Result := ChatMessages(['system', LSys, 'user', AQuestion])
@@ -777,7 +777,7 @@ begin
     LSL := TStringList.Create;
     try
       LSL.Text := LManifest.FormatJSON;
-      LSL.SaveToFile(IncludeTrailingPathDelimiter(LDir) + 'manifest.json');
+      SaveLines(LSL, IncludeTrailingPathDelimiter(LDir) + 'manifest.json');
       LReady := TJSONObject.Create(['id', LId, 'path', LDir]);
       try
         LSL.Text := LReady.AsJSON;
@@ -785,7 +785,7 @@ begin
         LReady.Free;
       end;
       LTmp := IncludeTrailingPathDelimiter(FCfg.AdapterDir) + 'ready.json';
-      LSL.SaveToFile(LTmp + '.tmp');
+      SaveLines(LSL, LTmp + '.tmp');
       if FileExists(LTmp) then
         DeleteFile(LTmp);
       RenameFile(LTmp + '.tmp', LTmp);

@@ -17,7 +17,7 @@ begin
   Got := ResolveMessageDates(AIn, EncodeDate(2026, 11, 8));
   if Got <> AWant then
   begin
-    WriteLn('FAIL ', AIn, LineEnding, '  got  ', Got, LineEnding, '  want ', AWant);
+    WriteLn('FAIL ', AIn, sLineBreak, '  got  ', Got, sLineBreak, '  want ', AWant);
     Inc(Fails);
   end;
 end;

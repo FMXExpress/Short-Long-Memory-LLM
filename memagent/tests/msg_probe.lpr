@@ -29,7 +29,7 @@ var
 begin
   if ParamCount < 4 then
   begin
-    WriteLn(StdErr, 'usage: msg_probe <cache_dir> <memory.db> <before_id> <pool> < questions > hits.jsonl');
+    WriteLn(ErrOutput, 'usage: msg_probe <cache_dir> <memory.db> <before_id> <pool> < questions > hits.jsonl');
     Halt(2);
   end;
   Cfg := TMemConfig.Create;
