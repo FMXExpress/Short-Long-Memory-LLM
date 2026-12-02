@@ -345,9 +345,10 @@ have portable stand-ins or a Delphi branch:
 Text crosses pipes, files and C calls as UTF-8 through `Mem.Text`, so it works with
 Delphi's UTF-16 strings as with Free Pascal's UTF-8 ones. The Delphi build needs the same
 files beside it as a Free Pascal one: the llama.cpp DLLs, `sqlite3.dll`, and ONNX Runtime
-(`memagent --provision`). It has not yet been built in CI; `make test-unicode` checks the
-part most likely to break, by building memagent and the tests with Free Pascal in
-Delphi's string model (`-Mdelphiunicode`) and running them.
+(`memagent --provision`). It builds with Delphi 13 for Win64 (checked on a real install,
+not yet in CI); `make test-unicode` checks the part most likely to break at run time, by
+building memagent and the tests with Free Pascal in Delphi's string model
+(`-Mdelphiunicode`) and running them.
 
 ## Tests
 

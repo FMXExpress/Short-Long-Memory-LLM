@@ -39,6 +39,8 @@ function ExtractWord(AIndex: Integer; const S: string; const ADelims: TSysCharSe
 function GetEnvironmentVariableCount: Integer;
 { entry AIndex (1-based), as NAME=value }
 function GetEnvironmentString(AIndex: Integer): string;
+{ AName found in one of the ADirs (separated by PathSep), or '' (FPC's SysUtils.ExeSearch) }
+function ExeSearch(const AName: string; const ADirs: string = ''): string;
 { the position of the last ASub in S, or 0 (FPC's StrUtils.RPos) }
 function RPos(const ASub, S: string): Integer;
 { the old value of ATarget, as FPC returns it }
@@ -167,6 +169,20 @@ begin
     if N = AIndex then
       Exit(Copy(S, LStart, I - LStart));
   end;
+end;
+
+function ExeSearch(const AName: string; const ADirs: string): string;
+var
+  LDirs: TArray<string>;
+  D: string;
+begin
+  if FileExists(AName) then
+    Exit(ExpandFileName(AName));
+  LDirs := ADirs.Split([PathSep]);
+  for D in LDirs do
+    if (D <> '') and FileExists(IncludeTrailingPathDelimiter(D) + AName) then
+      Exit(IncludeTrailingPathDelimiter(D) + AName);
+  Result := '';
 end;
 
 function RPos(const ASub, S: string): Integer;

@@ -98,7 +98,7 @@ begin
   for I := 1 to Length(S) + 1 do
   begin
     if I <= Length(S) then
-      C := LowerCase(S[I])
+      C := LowerCase(string(S[I]))[1]
     else
       C := ' ';
     if CharIn(C, ['a'..'z', '0'..'9', #128..#255]) then

@@ -236,7 +236,7 @@ function IniFloat(AIni: TIniFile; const AKey: string; ADefault: Double): Double;
 var
   LFmt: TFormatSettings;
 begin
-  LFmt := DefaultFormatSettings;
+  LFmt := FormatSettings;
   LFmt.DecimalSeparator := '.';
   Result := StrToFloatDef(AIni.ReadString('retrieval', AKey, ''), ADefault, LFmt);
 end;
@@ -252,7 +252,7 @@ var
   LProf: TJSONObject;
   LStream: TFileStream;
 begin
-  LFmt := DefaultFormatSettings;
+  LFmt := FormatSettings;
   LFmt.DecimalSeparator := '.';
   ConfigFile := 'memagent.ini';
   LCliProfile := '';
@@ -339,7 +339,7 @@ begin
     TrainWindowMax := LIni.ReadInteger('consolidate', 'max_window', 0);
     TrainBase := LowerCase(LIni.ReadString('consolidate', 'train_base', 'auto'));
     TrainWhen := LowerCase(LIni.ReadString('consolidate', 'train_when', 'auto'));
-    LFmt := DefaultFormatSettings;
+    LFmt := FormatSettings;
     LFmt.DecimalSeparator := '.';
     IdleMin := StrToFloatDef(LIni.ReadString('consolidate', 'idle_min', ''), 15, LFmt);
     NightWindow := Trim(LIni.ReadString('consolidate', 'night', ''));

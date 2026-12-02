@@ -107,7 +107,7 @@ begin
   EnterCriticalSection(GLock);
   try
     Write(GLog, FromUtf8(AText));
-    if (ALevel >= 3) or (StrLen(AText) > 0) and (AText[StrLen(AText) - 1] = #10) then
+    if (ALevel >= 3) or (CStrLen(AText) > 0) and (AText[CStrLen(AText) - 1] = #10) then
       Flush(GLog);
   finally
     LeaveCriticalSection(GLock);

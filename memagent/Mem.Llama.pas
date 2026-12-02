@@ -110,8 +110,8 @@ type
     n_tokens: Int32;
     token: PLlamaToken;
     embd: PSingle;
-    pos: PInt32;
-    n_seq_id: PInt32;
+    pos: PInteger;
+    n_seq_id: PInteger;
     seq_id: Pointer;
     logits: PShortInt;
   end;
@@ -182,7 +182,7 @@ var
   { only AAdapter trains; the other attached adapters stay frozen (tiered memory) }
   llama_lora_train_init_adapter: function(ACtx: PLlamaContext; AModel: PLlamaModel; AAdapter: PLlamaAdapter;
     ALr, AWeightDecay: Single; ATotalSteps, AWarmupSteps: Int64): Int32; cdecl;
-  llama_lora_train_epoch: function(ACtx: PLlamaContext; ATokens, ALabels: PLlamaToken; ASeqs: PInt32;
+  llama_lora_train_epoch: function(ACtx: PLlamaContext; ATokens, ALabels: PLlamaToken; ASeqs: PInteger;
     ANWindows: Int64; ATrain: Boolean; AOutLoss: PDouble): Int32; cdecl;
   llama_model_convert_f32: function(AInp, AOut: PAnsiChar; ANThread: Int32): Int32; cdecl;
   { optional, from ggml: the devices llama.cpp can run on (Mem.Layout) }

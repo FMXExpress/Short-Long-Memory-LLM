@@ -231,7 +231,7 @@ begin
     Exit;
   if FTier = 'onnx' then
   begin
-    LIds := FTok.Encode(UTF8Decode(AText), 256);
+    LIds := FTok.Encode({$IFDEF UNICODE}AText{$ELSE}UTF8Decode(AText){$ENDIF}, 256);
     Result := FEmb.Embed(LIds, FSpec.Pooling, FSpec.NeedsTokenTypeIds, True);
   end
   else if FTier = 'static' then

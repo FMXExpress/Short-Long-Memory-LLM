@@ -22,6 +22,9 @@ function FromUtf8(P: PAnsiChar; ALen: Integer = -1): string; overload;
 function FromUtf8(const AUtf8: RawByteString): string; overload;
 function FromUtf8Bytes(const ABytes: TBytes): string;
 
+{ the bytes before the terminating #0 (SysUtils.StrLen on PAnsiChar is deprecated in Delphi) }
+function CStrLen(P: PAnsiChar): Integer;
+
 { writes S to AStream as UTF-8 }
 procedure WriteUtf8(AStream: TStream; const S: string);
 { the whole file as text, UTF-8 (a byte order mark is skipped) }
@@ -67,6 +70,14 @@ type
 
 implementation
 
+function CStrLen(P: PAnsiChar): Integer;
+begin
+  Result := 0;
+  if P <> nil then
+    while P[Result] <> #0 do
+      Inc(Result);
+end;
+
 function ToUtf8(const S: string): UTF8String;
 begin
   {$IFDEF UNICODE}
@@ -85,7 +96,7 @@ begin
   if P = nil then
     Exit('');
   if ALen < 0 then
-    ALen := StrLen(P);
+    ALen := CStrLen(P);
   {$IFDEF UNICODE}
   SetLength(LRaw, ALen);
   if ALen > 0 then

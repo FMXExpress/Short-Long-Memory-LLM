@@ -419,9 +419,9 @@ const
 var
   LClient: THTTPClient;
   LResp: IHTTPResponse;
-  LPart, LProxy, LNoProxy, LHost: string;
+  LPart, LProxy, LNoProxy, LHost, LUrl, LNext: string;
   LStream: TFileStream;
-  LTry: Integer;
+  LTry, LHop: Integer;
   LUri: TURI;
 begin
   if not SameText(Copy(AUrl, 1, 8), 'https://') then
@@ -445,24 +445,43 @@ begin
     LClient := THTTPClient.Create;
     try
       LClient.UserAgent := 'memagent/1.0';
-      LClient.HandleRedirects := True;
-      LClient.MaxRedirects := 10;
+      LClient.HandleRedirects := False;   { followed below, so each hop can be checked for HTTPS }
       {$IF CompilerVersion >= 34}
       LClient.SecureProtocols := [THTTPSecureProtocol.TLS12, THTTPSecureProtocol.TLS13];
       {$IFEND}
       if (LProxy <> '') and not NoProxyMatches(LHost, LNoProxy) then
         LClient.ProxySettings := TProxySettings.Create(LProxy);
       try
+        LUrl := AUrl;
         LStream := TFileStream.Create(LPart, fmCreate);
         try
-          LResp := LClient.Get(AUrl, LStream);
+          for LHop := 0 to 10 do
+          begin
+            LStream.Size := 0;
+            LResp := LClient.Get(LUrl, LStream);
+            if (LResp.StatusCode < 300) or (LResp.StatusCode >= 400) then
+              Break;
+            LNext := LResp.HeaderValue['Location'];
+            if LNext = '' then
+              raise EInOutError.CreateFmt('redirect without Location from %s', [LUrl]);
+            if Copy(LNext, 1, 1) = '/' then
+            begin
+              LUri := TURI.Create(LUrl);
+              LNext := 'https://' + LUri.Host + LNext;
+            end;
+            if not SameText(Copy(LNext, 1, 8), 'https://') then
+              raise EInOutError.CreateFmt('%s redirected to %s, not HTTPS', [LUrl, LNext]);
+            if AVerbose then
+              WriteLn(ErrOutput, '[download]   -> ', Copy(LNext, 1, 100));
+            LUrl := LNext;
+            if LHop = 10 then
+              raise EInOutError.CreateFmt('too many redirects for %s', [AUrl]);
+          end;
         finally
           LStream.Free;
         end;
         if LResp.StatusCode <> 200 then
-          raise EInOutError.CreateFmt('HTTP %d %s for %s', [LResp.StatusCode, LResp.StatusText, AUrl]);
-        if not SameText(Copy(LResp.URL.ToString, 1, 8), 'https://') then
-          raise EInOutError.CreateFmt('%s redirected to plain HTTP', [AUrl]);
+          raise EInOutError.CreateFmt('HTTP %d %s for %s', [LResp.StatusCode, LResp.StatusText, LUrl]);
         Break;
       except
         on E: ENetHTTPClientException do

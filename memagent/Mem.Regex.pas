@@ -58,8 +58,8 @@ type
     constructor Create(const AExpression: string); overload;
     function Exec(const AInput: string): Boolean;
     function ExecNext: Boolean;
-    { every match of the expression in AInput replaced by AReplace; with
-      AUseSubstitution, $n and ${n} in AReplace stand for the groups }
+    (* every match of the expression in AInput replaced by AReplace; with
+       AUseSubstitution, $n and ${n} in AReplace stand for the groups *)
     function Replace(const AInput, AReplace: string; AUseSubstitution: Boolean = False): string;
     property Expression: string read FExpression write SetExpression;
     property ModifierI: Boolean read FModifierI write SetModifierI;
