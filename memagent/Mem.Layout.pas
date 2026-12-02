@@ -80,7 +80,7 @@ implementation
 uses
   Classes, StrUtils, DateUtils, Mem.Llama, Mem.LlamaChat, Mem.Gguf, Mem.Text;
 
-{$IFDEF WINDOWS}
+{$IFDEF MSWINDOWS}
 (* MEMORYSTATUSEX and its function, declared here: FPC 3.2.2's Windows unit has neither,
    and using that unit hides SysUtils.FindClose behind the Win32 one *)
 type

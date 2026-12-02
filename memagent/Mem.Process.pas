@@ -93,6 +93,9 @@ type
     property Output: TPipeStream read FOutput;
   end;
 
+{ runs AExe with AArgs, waits, and returns its exit code (FPC's SysUtils.ExecuteProcess) }
+function ExecuteProcess(const AExe: string; const AArgs: array of string): Integer;
+
 {$ENDIF}
 
 implementation
@@ -527,6 +530,24 @@ begin
 end;
 
 {$ENDIF}
+
+function ExecuteProcess(const AExe: string; const AArgs: array of string): Integer;
+var
+  P: TProcess;
+  I: Integer;
+begin
+  P := TProcess.Create(nil);
+  try
+    P.Executable := AExe;
+    for I := 0 to High(AArgs) do
+      P.Parameters.Add(AArgs[I]);
+    P.Execute;
+    P.WaitOnExit;
+    Result := P.ExitCode;
+  finally
+    P.Free;
+  end;
+end;
 
 {$ENDIF}
 

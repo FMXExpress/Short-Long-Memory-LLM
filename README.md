@@ -327,10 +327,33 @@ Optional:
 - `make package VERSION=x.y.z` builds a release tarball. The Windows installer is built by
   [`.github/workflows/release.yml`](.github/workflows/release.yml).
 
+### Delphi
+
+The same sources compile with Delphi 10.4 or newer: open `memagent/memagent.dpr` (Win64), or
+from the command line `dcc64 -NSSystem;Winapi memagent\memagent.dpr`. Every unit is in
+Delphi mode under Free Pascal (`memagent/memagent.inc`), and the few Free Pascal libraries
+have portable stand-ins or a Delphi branch:
+
+| | Free Pascal | Delphi |
+|---|---|---|
+| JSON | `Mem.Json` | `Mem.Json` (same code) |
+| regular expressions | `RegExpr` (via `Mem.Regex`) | `System.RegularExpressions`, same API |
+| child processes | `Process` (via `Mem.Process`) | `CreateProcess` / fork+exec, same API |
+| HTTPS downloads | fphttpclient + OpenSSL, verified | `System.Net.HttpClient` (the OS TLS stack) |
+| SQLite, llama.cpp, ONNX Runtime | loaded at run time (`Mem.Db`, `Mem.Llama`, `Mem.DynLib`) | the same |
+
+Text crosses pipes, files and C calls as UTF-8 through `Mem.Text`, so it works with
+Delphi's UTF-16 strings as with Free Pascal's UTF-8 ones. The Delphi build needs the same
+files beside it as a Free Pascal one: the llama.cpp DLLs, `sqlite3.dll`, and ONNX Runtime
+(`memagent --provision`). It has not yet been built in CI; `make test-unicode` checks the
+part most likely to break, by building memagent and the tests with Free Pascal in
+Delphi's string model (`-Mdelphiunicode`) and running them.
+
 ## Tests
 
 ```sh
 make test                  # Pascal and Python unit tests: extraction parity, retrieval, priors, TLS
+make test-unicode          # the Pascal tests again, with Delphi's UTF-16 strings (needs fpc-source)
 make test-e2e-llama        # the real binary on CPU: recall, consolidations, corrections, /forget, /rollback
 make test-tiers            # a deep sleep, then a fast LoRA trained on top of it; both answer from the weights
 scripts/e2e_priors.sh      # priors picked up, confirmed, contradicted and kept consistent in the prompt
@@ -343,7 +366,7 @@ smoke test downloads the models, chats, trains, and hot-swaps.
 ## Project layout
 
 ```
-memagent/        the agent, in Free Pascal (Mem.Agent, Mem.Store, Mem.Train, Mem.Engine.Llama, Mem.Priors, Mem.Body, ...)
+memagent/        the agent, in Object Pascal for Free Pascal and Delphi (Mem.Agent, Mem.Store, Mem.Train, Mem.Engine.Llama, Mem.Priors, Mem.Body, ...)
 trainer/         Python trainer and engine (optional), GGUF export
 body/            body drivers: LeRobot (FineART-VLA and other policies)
 bench/           benchmarks and their results
