@@ -28,7 +28,7 @@
 unit Mem.Onnx.Api;
 interface
   {$IFDEF FPC}
-    {$mode delphi}
+    {$IFNDEF UNICODE}{$mode delphi}{$ENDIF}
     {$ModeSwitch advancedrecords}
     {$ModeSwitch typehelpers}
     {.$linklib onnxruntime.dll}

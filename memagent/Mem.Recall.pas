@@ -14,7 +14,7 @@ unit Mem.Recall;
 
    Facts are matched as "subject: text" (FactDoc). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

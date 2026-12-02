@@ -19,7 +19,7 @@ unit Mem.Json;
      keeps the last of two equal keys;
    - GetJSON raises EJSON on text after the value, and returns nil for empty input. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

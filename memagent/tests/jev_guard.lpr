@@ -18,7 +18,7 @@ program jev_guard;
    think=1 adds the empty <think></think> block OpenJev's chat template expects; 0 for
    a model without one (Qwen2.5). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

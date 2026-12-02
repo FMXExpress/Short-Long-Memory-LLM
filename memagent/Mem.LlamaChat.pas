@@ -9,7 +9,7 @@ unit Mem.LlamaChat;
    HF-style repetition penalty of 1.1 over prompt and reply. Each call starts
    from an empty KV cache. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

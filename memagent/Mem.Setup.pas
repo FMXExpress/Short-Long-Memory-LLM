@@ -13,7 +13,7 @@ unit Mem.Setup;
      trainer/requirements.txt; without it the agent still chats with
      short-term memory and says once that it will not consolidate. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

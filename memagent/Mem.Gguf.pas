@@ -9,7 +9,7 @@ unit Mem.Gguf;
    (key, type, value; arrays carry their element type and count). Only the header is
    read; the tensor data is never touched. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

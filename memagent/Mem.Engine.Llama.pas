@@ -8,7 +8,7 @@ unit Mem.Engine.Llama;
 
    Generation itself is Mem.LlamaChat, shared with the trainer. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

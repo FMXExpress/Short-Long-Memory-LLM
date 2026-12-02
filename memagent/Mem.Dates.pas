@@ -13,7 +13,7 @@ unit Mem.Dates;
    any other against the time it is stored. The original words stay; the date is added
    in parentheses after them, once (a second pass adds nothing). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

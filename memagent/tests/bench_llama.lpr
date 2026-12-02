@@ -13,7 +13,7 @@ program bench_llama;
    epochs, lr, batch, rank, alpha, targets (llama.cpp names, comma-separated),
    anchors. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cthreads, cwstring,{$ENDIF}

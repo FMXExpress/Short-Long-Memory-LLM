@@ -48,7 +48,7 @@
 *)
 unit Mem.Embed.Static;
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}
+{$I memagent.inc}
 {$H+}
 {$IFDEF FPC}
   {$CODEPAGE UTF8}

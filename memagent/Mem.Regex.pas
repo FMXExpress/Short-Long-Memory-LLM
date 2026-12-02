@@ -17,7 +17,7 @@ unit Mem.Regex;
    The patterns stay within what both engines read the same way: no lookaround (FPC
    3.2.2's TRegExpr has none), and \w, \s, \b on ASCII text. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

@@ -4,7 +4,7 @@ unit Mem.Config;
    The profile is the only thing that changes between the tiny CPU model
    used for development and a large model on rented GPUs. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

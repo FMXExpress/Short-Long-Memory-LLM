@@ -26,7 +26,7 @@ unit Mem.SentencePiece;
   variants, exotic compatibility characters) may tokenize slightly differently.
   Validated against HuggingFace `tokenizers` on ASCII + accented Latin. }
 
-{$IFDEF FPC}{$MODE DELPHI}{$H+}{$ENDIF}
+{$I memagent.inc}
 {$IFDEF FPC}{$CODEPAGE UTF8}{$ENDIF}
 
 interface

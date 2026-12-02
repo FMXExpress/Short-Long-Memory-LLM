@@ -12,7 +12,7 @@ unit Mem.Retrieval;
      <cache>/onnxruntime.so                    (Linux; .dylib / .dll elsewhere)
      <cache>/models/<model>/model.onnx + vocab.txt *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

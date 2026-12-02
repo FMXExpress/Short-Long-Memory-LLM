@@ -3,7 +3,7 @@ program json_test;
 (* Mem.Json: parsing, escapes, numbers, ownership, and output that reads back the same.
    Runs under Free Pascal and Delphi. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 {$APPTYPE CONSOLE}
 
 uses

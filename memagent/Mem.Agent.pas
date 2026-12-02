@@ -24,7 +24,7 @@ unit Mem.Agent;
    it starts it, not a substitute for limits in the robot itself. What it did
    goes into the conversation and, for "put X in Y" steps, into facts. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

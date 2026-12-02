@@ -30,7 +30,7 @@ unit Mem.Import;
    The ChatGPT, Claude Code, Pi and OpenCode readers follow PasClaw's
    PasClaw.Session.Port (MIT, the same author), rewritten on Mem.Json. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

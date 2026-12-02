@@ -9,7 +9,7 @@ unit Mem.Extract;
    the shape TMemStore.AddFact takes. Text is UTF-8; non-ASCII bytes count as
    word characters, as Python's \w counts non-ASCII letters. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

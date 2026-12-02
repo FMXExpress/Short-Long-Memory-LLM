@@ -17,7 +17,7 @@ unit Mem.Guard;
    answers that use no stored value: this guards against leaking the wrong
    memory, not against inventing new values. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

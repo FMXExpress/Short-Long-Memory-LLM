@@ -15,7 +15,7 @@ program bench_retrieval;
    memory fills up with and what retrieval has to rank below the right
    fact. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

@@ -8,7 +8,7 @@ unit Mem.Embed.Models;
   ONNX model + vocab, how to pool the token embeddings, and whether the model
   takes token_type_ids. Adding a new BERT/WordPiece model is just another row. }
 
-{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}
+{$I memagent.inc}
 
 interface
 

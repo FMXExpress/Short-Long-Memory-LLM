@@ -37,7 +37,7 @@ unit Mem.Body;
    What the agent does with the events (memory, the rule check that stops a
    subtask a prior forbids) is in Mem.Agent. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

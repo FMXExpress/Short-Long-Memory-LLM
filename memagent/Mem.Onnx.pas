@@ -56,7 +56,7 @@ unit Mem.Onnx;
 {$H+}
 {$ifdef fpc}
   {$MACRO ON}
-  {$mode delphi}
+  {$IFNDEF UNICODE}{$mode delphi}{$ENDIF}
   {$ModeSwitch advancedrecords}
   {$ModeSwitch typehelpers}
   {$define outvar:=var}

@@ -12,7 +12,7 @@ unit Mem.Store;
    adapters  every consolidation result, for /adapter and /rollback
    meta      small key/value state (active adapter, last consolidation) *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

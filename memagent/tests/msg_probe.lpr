@@ -9,7 +9,7 @@ program msg_probe;
    search to messages stored before it, as a turn would. Used to measure how much of
    a LoCoMo answer's evidence reaches the prompt (bench/locomo_recall.py). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

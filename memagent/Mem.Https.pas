@@ -17,7 +17,7 @@ unit Mem.Https;
    On Windows, put libssl-3-x64.dll and libcrypto-3-x64.dll next to
    memagent.exe, with cacert.pem for the trusted roots (the installer does). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

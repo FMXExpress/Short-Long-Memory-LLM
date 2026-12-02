@@ -32,7 +32,7 @@ unit Mem.Train;
    model, made once next to it: on the CPU the backward pass through f16
    weights is 6x slower. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

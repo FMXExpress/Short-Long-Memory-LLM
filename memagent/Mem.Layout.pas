@@ -26,7 +26,7 @@ unit Mem.Layout;
    PlanLayout is the decision, a pure function of the settings, the GPUs found and
    the model's size, so it is tested without a GPU (tests/layout_test.lpr). *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

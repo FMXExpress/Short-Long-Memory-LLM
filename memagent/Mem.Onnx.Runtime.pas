@@ -10,7 +10,7 @@ unit Mem.Onnx.Runtime;
   reports the file that was actually loaded and the version it returns -- no
   guessing whether the app picked up a local DLL or the one inside Windows. }
 
-{$IFDEF FPC}{$mode delphi}{$H+}{$ENDIF}
+{$I memagent.inc}
 
 interface
 

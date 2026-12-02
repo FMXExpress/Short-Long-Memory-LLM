@@ -3,7 +3,7 @@ program import_test;
 (* Mem.Import on a small sample of each format: which turns are kept, in what order,
    with which times, and that harness-added text never reaches memory. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

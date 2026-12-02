@@ -3,7 +3,7 @@ program https_get;
 (* Test driver for Mem.Https: https_get <url> <dest>. Exit 0 on success,
    1 with the error on stderr otherwise. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}

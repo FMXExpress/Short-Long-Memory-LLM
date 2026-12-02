@@ -9,7 +9,7 @@ unit Mem.Utf8;
    returns UTF8String) is lossy, so "Zoë" from the model came back as the
    Latin-1 byte 0xEB and was stored as invalid UTF-8 in memory.db. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 
 interface
 

@@ -13,7 +13,7 @@ unit Mem.Llama;
    for it, so a mismatched library fails loudly instead of corrupting
    memory. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I memagent.inc}
 {$packrecords C}
 
 interface

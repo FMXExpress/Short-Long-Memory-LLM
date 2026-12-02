@@ -3,7 +3,7 @@ program layout_test;
 (* Mem.Layout.PlanLayout without a GPU: the layout each machine gets, which card does
    what, and whether training runs on an f32 copy or the model as loaded. *)
 
-{$IFDEF FPC}{$MODE DELPHI}{$ENDIF}{$H+}
+{$I ../memagent.inc}
 
 uses
   {$IFDEF UNIX}cwstring,{$ENDIF}
