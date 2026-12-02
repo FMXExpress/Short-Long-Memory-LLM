@@ -2,7 +2,7 @@ FPC      ?= fpc
 FPCFLAGS ?= -O2 -Sh -ve -vm6058
 BUILD    := build
 
-.PHONY: all clean test test-pascal test-https test-e2e test-e2e-llama test-tiers provision llama package bench-retrieval bench-memory
+.PHONY: all clean test test-pascal test-unicode test-https test-e2e test-e2e-llama test-tiers provision llama package bench-retrieval bench-memory
 
 all: $(BUILD)/memagent
 
@@ -88,6 +88,31 @@ test-pascal: $(BUILD)/json_test $(BUILD)/db_test $(BUILD)/retrieval_test $(BUILD
 	./$(BUILD)/extract_test memagent/tests/extract_cases.json
 	./$(BUILD)/priors_test
 	./$(BUILD)/retrieval_test cache
+
+# Delphi's string model (string = UTF-16) checked with Free Pascal: memagent and the
+# tests built with -Mdelphiunicode, run as above. FPC's TRegExpr ships compiled for
+# AnsiString, so its source (the fpc-source package) is rebuilt for UnicodeString.
+FPCSRC ?= /usr/share/fpcsrc/$(shell $(FPC) -iV)
+UBUILD := $(BUILD)/unicode
+UTESTS := json_test db_test dates_test import_test layout_test extract_test priors_test
+
+$(UBUILD)/rx/regexpr.pas:
+	@mkdir -p $(UBUILD)/rx $(UBUILD)/units
+	@test -f $(FPCSRC)/packages/regexpr/src/regexpr.pas || { echo "need FPC's sources in $(FPCSRC) (apt install fpc-source)"; exit 1; }
+	sed 's/^{\$$MODE DELPHI}.*$$/{$$IFNDEF UNICODE}{$$MODE DELPHI}{$$ENDIF}/' $(FPCSRC)/packages/regexpr/src/regexpr.pas > $@
+
+test-unicode: $(UBUILD)/rx/regexpr.pas
+	$(FPC) $(FPCFLAGS) -Mdelphiunicode -Fu$(UBUILD)/rx -FU$(UBUILD)/units -o$(UBUILD)/memagent memagent/memagent.lpr
+	for t in $(UTESTS); do \
+	  $(FPC) $(FPCFLAGS) -Mdelphiunicode -Fu$(UBUILD)/rx -Fumemagent -FU$(UBUILD)/units -o$(UBUILD)/$$t memagent/tests/$$t.lpr || exit 1; \
+	done
+	./$(UBUILD)/json_test
+	./$(UBUILD)/db_test
+	./$(UBUILD)/dates_test
+	./$(UBUILD)/import_test
+	./$(UBUILD)/layout_test
+	./$(UBUILD)/extract_test memagent/tests/extract_cases.json
+	./$(UBUILD)/priors_test
 
 # certificate verification + NO_PROXY against a local openssl s_server
 test-https: $(BUILD)/https_get

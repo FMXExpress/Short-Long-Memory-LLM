@@ -5,9 +5,12 @@ unit Mem.Utf8;
    clause (after cthreads/cwstring).
 
    Why: FPC 3.2.2's string is AnsiString(CP_ACP). With a C/POSIX locale, or
-   no widestring manager, every UTF8String -> string conversion (fpjson
-   returns UTF8String) is lossy, so "Zoë" from the model came back as the
-   Latin-1 byte 0xEB and was stored as invalid UTF-8 in memory.db. *)
+   no widestring manager, every UTF8String -> string conversion was lossy, so
+   "Zoë" from the model came back as the Latin-1 byte 0xEB and was stored as
+   invalid UTF-8 in memory.db.
+
+   Under Delphi (string = UTF-16) only the console and the standard text files
+   need it: they read and write UTF-8, whatever the system's ANSI codepage. *)
 
 {$I memagent.inc}
 
@@ -17,7 +20,7 @@ implementation
 
 {$IFDEF MSWINDOWS}
 uses
-  Windows;
+  {$IFDEF FPC}Windows{$ELSE}Winapi.Windows{$ENDIF};
 {$ENDIF}
 
 initialization
@@ -26,9 +29,11 @@ initialization
   SetConsoleOutputCP(CP_UTF8);
   SetConsoleCP(CP_UTF8);
   {$ENDIF}
+  {$IFDEF FPC}
   SetMultiByteConversionCodePage(CP_UTF8);
   SetMultiByteFileSystemCodePage(CP_UTF8);
   SetMultiByteRTLFileSystemCodePage(CP_UTF8);
+  {$ENDIF}
   SetTextCodePage(Input, CP_UTF8);
   SetTextCodePage(Output, CP_UTF8);
   SetTextCodePage(ErrOutput, CP_UTF8);

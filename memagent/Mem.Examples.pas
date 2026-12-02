@@ -61,7 +61,7 @@ implementation
 
 
 uses
-  Mem.Text;
+  Mem.Text, Mem.Compat;
 
 function QA(const AQ, AA: string): TQA;
 begin

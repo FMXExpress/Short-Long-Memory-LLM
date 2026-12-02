@@ -41,7 +41,7 @@ implementation
 
 
 uses
-  Mem.Text;
+  Mem.Text, Mem.Compat;
 
 function FactDoc(const ASubject, AText: string): string;
 begin

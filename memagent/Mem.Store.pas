@@ -158,7 +158,7 @@ implementation
 
 
 uses
-  Mem.Text;
+  Mem.Text, Mem.Compat;
 
 const
   StopWords: array[0..47] of string = (

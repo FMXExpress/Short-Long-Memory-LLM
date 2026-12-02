@@ -41,7 +41,7 @@ jobs:
           else V="dev-${GITHUB_SHA::7}"; fi
           echo "VERSION=$V" >> "$GITHUB_ENV"
       - name: Toolchain
-        run: sudo apt-get update && sudo apt-get install -y fpc cmake libsqlite3-0
+        run: sudo apt-get update && sudo apt-get install -y fpc fpc-source cmake libsqlite3-0
       - name: llama.cpp (portable CPU build)
         run: |
           git clone --depth 1 --branch "$LLAMA_TAG" https://github.com/ggml-org/llama.cpp cache/llama.cpp
@@ -52,6 +52,8 @@ jobs:
           ./build/json_test
           ./build/extract_test memagent/tests/extract_cases.json
           ./build/import_test
+      - name: Delphi's string model (the tests built with -Mdelphiunicode)
+        run: make test-unicode
       - name: Package
         run: scripts/package.sh "$VERSION"
       - name: Smoke test (fresh folder, run from elsewhere)

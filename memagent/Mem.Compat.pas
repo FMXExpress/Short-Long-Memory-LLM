@@ -39,6 +39,8 @@ function ExtractWord(AIndex: Integer; const S: string; const ADelims: TSysCharSe
 function GetEnvironmentVariableCount: Integer;
 { entry AIndex (1-based), as NAME=value }
 function GetEnvironmentString(AIndex: Integer): string;
+{ the position of the last ASub in S, or 0 (FPC's StrUtils.RPos) }
+function RPos(const ASub, S: string): Integer;
 { the old value of ATarget, as FPC returns it }
 function InterLockedExchangeAdd(var ATarget: Integer; AValue: Integer): Integer;
 function InterLockedExchange(var ATarget: Integer; AValue: Integer): Integer;
@@ -165,6 +167,16 @@ begin
     if N = AIndex then
       Exit(Copy(S, LStart, I - LStart));
   end;
+end;
+
+function RPos(const ASub, S: string): Integer;
+var
+  I: Integer;
+begin
+  for I := Length(S) - Length(ASub) + 1 downto 1 do
+    if (ASub <> '') and (Copy(S, I, Length(ASub)) = ASub) then
+      Exit(I);
+  Result := 0;
 end;
 
 procedure InitCriticalSection(var ACs: TRTLCriticalSection);
